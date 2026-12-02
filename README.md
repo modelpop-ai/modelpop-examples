@@ -1,14 +1,14 @@
 # ModelPop AI — Unified AI API Examples
 
 > **One API key, prepaid USD pay-as-you-go, $0 monthly subscription, $0 on failed image/video tasks.**  
-> Official site: [modelpop.dev](https://modelpop.dev) · [Live Pricing](https://modelpop.dev/pricing) · [API Docs](https://modelpop.dev/docs/) · [Prompt Hub](https://modelpop.dev/prompts) · [llms.txt](https://modelpop.dev/llms.txt) · [Creem Store](https://creem.io/stores/modelpop)
+> Official site: [modelpop.dev](https://modelpop.dev) · [Live Pricing](https://modelpop.dev/pricing) · [API Docs](https://modelpop.dev/docs/) · [Prompt Hub (88 Recipes)](https://modelpop.dev/prompts) · [Engineering Blog](https://modelpop.dev/blog) · [llms.txt](https://modelpop.dev/llms.txt) · [Creem Store](https://creem.io/stores/modelpop)
 
-ModelPop AI is a unified OpenAI- and Anthropic-compatible API gateway covering **43 enabled text, image, and video AI models** — including **Grok Imagine Video 1.5**, **Wan 3.0**, **MiniMax H3**, **Seedance 2.5 Pro**, **GPT Image 2.6**, **NanoBanana Pro / 2.1**, **Claude**, **GPT**, and **Gemini**.
+ModelPop AI is an independent, OpenAI- and Anthropic-compatible API gateway covering **45 enabled text, image, and video AI models** — including **Midjourney Economy & Fast (no Discord)**, **Seedance 2.5 Pro**, **Wan 3.0**, **Grok Imagine Video 1.5**, **MiniMax H3**, **GPT Image 2.6**, **NanoBanana Pro / 2.1**, **Seedream 5.5**, **Claude**, **GPT**, and **Gemini**.
 
 - **Base URL:** `https://modelpop.dev/v1`
 - **Authentication:** `Authorization: Bearer <MODELPOP_API_KEY>` (or `x-api-key` for `/v1/messages`, `x-goog-api-key` for `/v1beta/models/...`)
-- **Billing:** One-time prepaid USD credit packs (`$10`, `$20`, `$50`, `$100`, `$200`, `$500`; `1 USD = 500,000 credits`) via Creem (Merchant of Record). No monthly subscription.
-- **Reliability & Privacy:** Automatic `$0` refund on failed media generation jobs · Zero Data Retention (ZDR) · Unified content safety moderation ([AUP](https://modelpop.dev/aup)).
+- **Billing:** One-time prepaid USD credit packs (`$10`, `$20`, `$50`, `$100`, `$200`, `$500`; `1 USD = 500,000 credits`) via Creem (Merchant of Record). Zero monthly subscription.
+- **Reliability & Privacy:** Automatic `$0` refund on failed media generation jobs · Zero Data Retention (ZDR) · Mandatory automated content safety moderation ([AUP](https://modelpop.dev/aup)).
 
 ---
 
@@ -16,16 +16,18 @@ ModelPop AI is a unified OpenAI- and Anthropic-compatible API gateway covering *
 
 All prices below match the live catalog at [`https://modelpop.dev/api/pricing`](https://modelpop.dev/api/pricing):
 
-| Model | Modality | ModelPop Price (USD) | Primary Endpoint |
-| :--- | :--- | :--- | :--- |
-| `grok-imagine-video-1.5` | Video | 480p `$0.029/s` · 720p `$0.049/s` (`$0.245/5s`) · 1080p `$0.088/s` | `POST /v1/videos/generations` |
-| `wan3.0-video` / `wan3.0-video-prime` | Video | 720P `$0.058/s` (`$0.29/5s`) · Prime `$0.098/s` | `POST /v1/videos` |
-| `MiniMax-H3` / `MiniMax-H3-Max` | Video | 768P `$0.066/s` (`$0.33/5s`) · 2K `$0.106/s` · 4K `$0.128/s` | `POST /v2/video_generation` |
-| `seedance-2.5-pro` / `-cn` | Video | Standard `$8.4/1M` tokens (`480p–1080p`) · Native `-cn` `$7.2/1M` (4K `$3.2/1M`) | `POST /api/v3/contents/generations/tasks` |
-| `gpt-image-2.6-flare` / `sunburst` | Image | Flare `$0.009` (1K/2K), `$0.012` (4K) · Sunburst `$0.012–$0.016` | `POST /v1/images/generations` |
-| `nano-banana-pro` / `nano-banana-2.1` | Image | Pro `$0.024–$0.0295/img` · 2.1 `$0.018–$0.022/img` | `POST /v1/images/generations` |
+| Model | Modality | ModelPop Price (USD) | $10 Prepaid Output | Primary Endpoint |
+| :--- | :--- | :--- | :--- | :--- |
+| `midjourney-imagine-economy` | Image | `$0.029` / 4-image grid | **344 grids (1,376 images)** | `POST /v1/images/generations` |
+| `midjourney-imagine-fast` | Image | `$0.040` / 4-image grid | **250 grids (1,000 images)** | `POST /v1/images/generations` |
+| `gpt-image-2.6-flare` / `sunburst` | Image | Flare `$0.009` (1K/2K), `$0.012` (4K) · Sunburst `$0.012–$0.016` | **~1,111 images (Flare)** | `POST /v1/images/generations` |
+| `nano-banana-pro` / `nano-banana-2.1` | Image | Pro `$0.024–$0.0295/img` · 2.1 `$0.018–$0.022/img` | **416 (1K) / 338 (4K)** | `POST /v1/images/generations` |
+| `grok-imagine-video-1.5` | Video | 480p `$0.029/s` · 720p `$0.049/s` (`$0.245/5s`) · 1080p `$0.088/s` | **~40 clips (720p 5s)** | `POST /v1/videos/generations` |
+| `wan3.0-video` / `wan3.0-video-prime` | Video | 720P `$0.058/s` (`$0.29/5s`) · Prime `$0.098/s` | **~34 clips (720P 5s)** | `POST /v1/videos` |
+| `MiniMax-H3` / `MiniMax-H3-Max` | Video | 768P `$0.066/s` (`$0.33/5s`) · 2K `$0.106/s` · 4K `$0.128/s` | **~30 clips (768P 5s)** | `POST /v2/video_generation` |
+| `seedance-2.5-pro` / `-cn` | Video | Standard `$8.4/1M` tokens (`480p–1080p`) · Native `-cn` `$7.2/1M` (4K `$3.2/1M`) | Token-settled on frames | `POST /api/v3/contents/generations/tasks` |
 
-See the full live catalog (43 models) at [modelpop.dev/pricing](https://modelpop.dev/pricing) or machine-readable [llms.txt](https://modelpop.dev/llms.txt).
+See the full live catalog (45 models) at [modelpop.dev/pricing](https://modelpop.dev/pricing) or machine-readable [llms.txt](https://modelpop.dev/llms.txt).
 
 ---
 
@@ -38,7 +40,21 @@ See the full live catalog (43 models) at [modelpop.dev/pricing](https://modelpop
 export MODELPOP_API_KEY="sk-your-key-here"
 ```
 
-### 1. Chat Completions (OpenAI SDK — Python)
+### 1. Midjourney API Without Discord (`midjourney-imagine-fast` — cURL)
+
+```bash
+curl https://modelpop.dev/v1/images/generations \
+  -H "Authorization: Bearer $MODELPOP_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "midjourney-imagine-fast",
+    "prompt": "Minimalist Scandinavian architectural studio bathed in golden morning light, warm oak furniture, linen textures, 35mm editorial photography --ar 16:9 --stylize 250"
+  }'
+```
+
+*(Full pricing & Economy vs Fast guide: [Midjourney API Without Discord (2026)](https://modelpop.dev/blog/midjourney-api-without-discord-pricing-2026))*
+
+### 2. Chat Completions (OpenAI SDK — Python)
 
 ```python
 import os
@@ -56,7 +72,7 @@ resp = client.chat.completions.create(
 print(resp.choices[0].message.content)
 ```
 
-### 2. Image Generation (`gpt-image-2.6-flare` — cURL)
+### 3. Image Generation (`gpt-image-2.6-flare` — cURL)
 
 ```bash
 curl https://modelpop.dev/v1/images/generations \
@@ -70,7 +86,7 @@ curl https://modelpop.dev/v1/images/generations \
   }'
 ```
 
-### 3. Video Generation (`grok-imagine-video-1.5` — cURL)
+### 4. Video Generation (`grok-imagine-video-1.5` — cURL)
 
 ```bash
 curl https://modelpop.dev/v1/videos/generations \
@@ -91,27 +107,34 @@ curl https://modelpop.dev/v1/videos/generations \
 ```text
 examples/
 ├── curl/
-│   └── quickstart.sh          # Chat, image, and video cURL examples
+│   └── quickstart.sh            # Chat, GPT Image, Midjourney & video cURL examples
 ├── python/
 │   ├── requirements.txt
-│   ├── chat_openai.py         # OpenAI Python SDK against ModelPop
-│   ├── image_generation.py    # gpt-image-2.6-flare / nano-banana-pro
-│   └── video_generation.py    # grok-imagine-video-1.5 / wan3.0-video
+│   ├── chat_openai.py           # OpenAI Python SDK against ModelPop
+│   ├── image_generation.py      # gpt-image-2.6-flare / nano-banana-pro
+│   ├── midjourney_imagine.py    # midjourney-imagine-economy / midjourney-imagine-fast (no Discord)
+│   └── video_generation.py      # grok-imagine-video-1.5 / wan3.0-video
 └── node/
     ├── package.json
-    ├── chat_openai.mjs        # OpenAI Node SDK against ModelPop
-    ├── image_generation.mjs   # Image generation via fetch
-    └── video_generation.mjs   # Async video generation via fetch
+    ├── chat_openai.mjs          # OpenAI Node SDK against ModelPop
+    ├── image_generation.mjs     # Image generation via fetch
+    ├── midjourney_imagine.mjs   # Midjourney 4-image grid via fetch (no Discord)
+    └── video_generation.mjs     # Async video generation via fetch
 ```
 
-## Links & Support
+## Links & Contact
 
 - **Website:** [https://modelpop.dev](https://modelpop.dev)
-- **Live Pricing & Model Catalog:** [https://modelpop.dev/pricing](https://modelpop.dev/pricing)
+- **Live Pricing & 45-Model Catalog:** [https://modelpop.dev/pricing](https://modelpop.dev/pricing)
+- **Prompt Hub (88 Verified Demos & API Recipes):** [https://modelpop.dev/prompts](https://modelpop.dev/prompts)
+- **Engineering Blog & Benchmarks:** [https://modelpop.dev/blog](https://modelpop.dev/blog)
 - **Documentation & OpenAPI Spec:** [https://modelpop.dev/docs/](https://modelpop.dev/docs/) · [openapi.json](https://modelpop.dev/docs/openapi.json)
 - **LLM-Readable Docs:** [llms.txt](https://modelpop.dev/llms.txt) · [llms-full.txt](https://modelpop.dev/llms-full.txt)
 - **Prepaid Credit Packs (Creem):** [https://creem.io/stores/modelpop](https://creem.io/stores/modelpop)
-- **Support:** `support@modelpop.dev`
+- **Technical & Billing Support:** `support@modelpop.dev`
+- **Enterprise & Partnerships:** `hi@modelpop.dev`
+
+> **Independent Platform Disclaimer:** ModelPop AI is an independent API platform and is not affiliated with, endorsed by, or sponsored by OpenAI, Anthropic, Google, ByteDance, Midjourney, xAI, MiniMax, Alibaba, or any third-party model provider.
 
 ## License
 

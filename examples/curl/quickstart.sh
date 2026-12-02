@@ -25,7 +25,17 @@ curl -sS https://modelpop.dev/v1/images/generations \
   }'
 echo ""
 
-echo "=== 3. Video Generation (grok-imagine-video-1.5) ==="
+echo "=== 3. Midjourney 4-Image Grid Without Discord (midjourney-imagine-fast) ==="
+curl -sS https://modelpop.dev/v1/images/generations \
+  -H "Authorization: Bearer $MODELPOP_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "midjourney-imagine-fast",
+    "prompt": "Minimalist Scandinavian architectural studio bathed in golden morning light, warm oak furniture, linen textures, 35mm editorial photography --ar 16:9 --stylize 250"
+  }'
+echo ""
+
+echo "=== 4. Video Generation (grok-imagine-video-1.5) ==="
 curl -sS https://modelpop.dev/v1/videos/generations \
   -H "Authorization: Bearer $MODELPOP_API_KEY" \
   -H "Content-Type: application/json" \
