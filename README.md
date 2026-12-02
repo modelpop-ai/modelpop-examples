@@ -121,6 +121,10 @@ examples/
     ├── image_generation.mjs     # Image generation via fetch
     ├── midjourney_imagine.mjs   # Midjourney 4-image grid via fetch (no Discord)
     └── video_generation.mjs     # Async video generation via fetch
+└── integrations/
+    ├── claude-code-cursor-dify.md  # Claude Code, Cursor, Cline, Dify, Open WebUI & LobeChat
+    ├── langchain_chat.py           # LangChain ChatOpenAI drop-in example
+    └── vercel_ai_sdk.ts            # Vercel AI SDK (@ai-sdk/openai) example
 ```
 
 ## Links & Contact
