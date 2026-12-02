@@ -3,7 +3,7 @@
 > **One API key, prepaid USD pay-as-you-go, $0 monthly subscription, $0 on failed image/video tasks.**  
 > Official site: [modelpop.dev](https://modelpop.dev) · [Live Pricing](https://modelpop.dev/pricing) · [API Docs](https://modelpop.dev/docs/) · [Prompt Hub (88 Recipes)](https://modelpop.dev/prompts) · [Engineering Blog](https://modelpop.dev/blog) · [llms.txt](https://modelpop.dev/llms.txt) · [Creem Store](https://creem.io/stores/modelpop)
 
-ModelPop AI is an independent, OpenAI- and Anthropic-compatible API gateway covering **44 enabled text, image, and video AI models** — including **Midjourney Imagine (no Discord)**, **Seedance 2.5 Pro**, **Wan 3.0**, **Grok Imagine Video 1.5**, **MiniMax H3**, **GPT Image 2.6**, **NanoBanana Pro / 2.1**, **Seedream 5.5**, **Claude**, **GPT**, and **Gemini**.
+ModelPop AI is an independent, OpenAI- and Anthropic-compatible API gateway offering a **growing catalog of flagship text, image, and video AI models** — including **Midjourney Imagine (no Discord)**, **Seedance 2.5 Pro**, **Wan 3.0**, **Grok Imagine Video 1.5**, **MiniMax H3**, **GPT Image 2.6**, **NanoBanana Pro / 2.1**, **Seedream 5.5**, **Claude**, **GPT**, and **Gemini**.
 
 - **Base URL:** `https://modelpop.dev/v1`
 - **Authentication:** `Authorization: Bearer <MODELPOP_API_KEY>` (or `x-api-key` for `/v1/messages`, `x-goog-api-key` for `/v1beta/models/...`)
@@ -26,7 +26,7 @@ All prices below match the live catalog at [`https://modelpop.dev/api/pricing`](
 | `MiniMax-H3` / `MiniMax-H3-Max` | Video | 768P `$0.066/s` (`$0.33/5s`) · 2K `$0.106/s` · 4K `$0.128/s` | **~30 clips (768P 5s)** | `POST /v2/video_generation` |
 | `seedance-2.5-pro` / `-cn` | Video | Standard `$8.4/1M` tokens (`480p–1080p`) · Native `-cn` `$7.2/1M` (4K `$3.2/1M`) | Token-settled on frames | `POST /api/v3/contents/generations/tasks` |
 
-See the full live catalog (44 models) at [modelpop.dev/pricing](https://modelpop.dev/pricing) or machine-readable [llms.txt](https://modelpop.dev/llms.txt).
+See the full live catalog at [modelpop.dev/pricing](https://modelpop.dev/pricing) or machine-readable [llms.txt](https://modelpop.dev/llms.txt).
 
 ---
 
@@ -125,7 +125,7 @@ examples/
 ## Links & Contact
 
 - **Website:** [https://modelpop.dev](https://modelpop.dev)
-- **Live Pricing & 44-Model Catalog:** [https://modelpop.dev/pricing](https://modelpop.dev/pricing)
+- **Live Pricing & Model Catalog:** [https://modelpop.dev/pricing](https://modelpop.dev/pricing)
 - **Prompt Hub (88 Verified Demos & API Recipes):** [https://modelpop.dev/prompts](https://modelpop.dev/prompts)
 - **Engineering Blog & Benchmarks:** [https://modelpop.dev/blog](https://modelpop.dev/blog)
 - **Documentation & OpenAPI Spec:** [https://modelpop.dev/docs/](https://modelpop.dev/docs/) · [openapi.json](https://modelpop.dev/docs/openapi.json)
