@@ -1,6 +1,5 @@
-// Choose "midjourney-imagine-economy" ($0.029/grid, 344 grids per $10)
-// or "midjourney-imagine-fast" ($0.04/grid, 250 rapid Fast GPU grids per $10)
-const model = process.env.MODELPOP_MJ_MODEL || "midjourney-imagine-fast";
+// Unified Midjourney Imagine model: $0.04 per 4-image grid (250 grids / 1,000 images per $10)
+const model = process.env.MODELPOP_MJ_MODEL || "midjourney-imagine";
 
 const res = await fetch("https://modelpop.dev/v1/images/generations", {
   method: "POST",

@@ -3,7 +3,7 @@
 > **One API key, prepaid USD pay-as-you-go, $0 monthly subscription, $0 on failed image/video tasks.**  
 > Official site: [modelpop.dev](https://modelpop.dev) · [Live Pricing](https://modelpop.dev/pricing) · [API Docs](https://modelpop.dev/docs/) · [Prompt Hub (88 Recipes)](https://modelpop.dev/prompts) · [Engineering Blog](https://modelpop.dev/blog) · [llms.txt](https://modelpop.dev/llms.txt) · [Creem Store](https://creem.io/stores/modelpop)
 
-ModelPop AI is an independent, OpenAI- and Anthropic-compatible API gateway covering **45 enabled text, image, and video AI models** — including **Midjourney Economy & Fast (no Discord)**, **Seedance 2.5 Pro**, **Wan 3.0**, **Grok Imagine Video 1.5**, **MiniMax H3**, **GPT Image 2.6**, **NanoBanana Pro / 2.1**, **Seedream 5.5**, **Claude**, **GPT**, and **Gemini**.
+ModelPop AI is an independent, OpenAI- and Anthropic-compatible API gateway covering **44 enabled text, image, and video AI models** — including **Midjourney Imagine (no Discord)**, **Seedance 2.5 Pro**, **Wan 3.0**, **Grok Imagine Video 1.5**, **MiniMax H3**, **GPT Image 2.6**, **NanoBanana Pro / 2.1**, **Seedream 5.5**, **Claude**, **GPT**, and **Gemini**.
 
 - **Base URL:** `https://modelpop.dev/v1`
 - **Authentication:** `Authorization: Bearer <MODELPOP_API_KEY>` (or `x-api-key` for `/v1/messages`, `x-goog-api-key` for `/v1beta/models/...`)
@@ -18,8 +18,7 @@ All prices below match the live catalog at [`https://modelpop.dev/api/pricing`](
 
 | Model | Modality | ModelPop Price (USD) | $10 Prepaid Output | Primary Endpoint |
 | :--- | :--- | :--- | :--- | :--- |
-| `midjourney-imagine-economy` | Image | `$0.029` / 4-image grid | **344 grids (1,376 images)** | `POST /v1/images/generations` |
-| `midjourney-imagine-fast` | Image | `$0.040` / 4-image grid | **250 grids (1,000 images)** | `POST /v1/images/generations` |
+| `midjourney-imagine` | Image | `$0.040` / 4-image grid | **250 grids (1,000 images)** | `POST /v1/images/generations` |
 | `gpt-image-2.6-flare` / `sunburst` | Image | Flare `$0.009` (1K/2K), `$0.012` (4K) · Sunburst `$0.012–$0.016` | **~1,111 images (Flare)** | `POST /v1/images/generations` |
 | `nano-banana-pro` / `nano-banana-2.1` | Image | Pro `$0.024–$0.0295/img` · 2.1 `$0.018–$0.022/img` | **416 (1K) / 338 (4K)** | `POST /v1/images/generations` |
 | `grok-imagine-video-1.5` | Video | 480p `$0.029/s` · 720p `$0.049/s` (`$0.245/5s`) · 1080p `$0.088/s` | **~40 clips (720p 5s)** | `POST /v1/videos/generations` |
@@ -27,7 +26,7 @@ All prices below match the live catalog at [`https://modelpop.dev/api/pricing`](
 | `MiniMax-H3` / `MiniMax-H3-Max` | Video | 768P `$0.066/s` (`$0.33/5s`) · 2K `$0.106/s` · 4K `$0.128/s` | **~30 clips (768P 5s)** | `POST /v2/video_generation` |
 | `seedance-2.5-pro` / `-cn` | Video | Standard `$8.4/1M` tokens (`480p–1080p`) · Native `-cn` `$7.2/1M` (4K `$3.2/1M`) | Token-settled on frames | `POST /api/v3/contents/generations/tasks` |
 
-See the full live catalog (45 models) at [modelpop.dev/pricing](https://modelpop.dev/pricing) or machine-readable [llms.txt](https://modelpop.dev/llms.txt).
+See the full live catalog (44 models) at [modelpop.dev/pricing](https://modelpop.dev/pricing) or machine-readable [llms.txt](https://modelpop.dev/llms.txt).
 
 ---
 
@@ -40,19 +39,19 @@ See the full live catalog (45 models) at [modelpop.dev/pricing](https://modelpop
 export MODELPOP_API_KEY="sk-your-key-here"
 ```
 
-### 1. Midjourney API Without Discord (`midjourney-imagine-fast` — cURL)
+### 1. Midjourney API Without Discord (`midjourney-imagine` — cURL)
 
 ```bash
 curl https://modelpop.dev/v1/images/generations \
   -H "Authorization: Bearer $MODELPOP_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "midjourney-imagine-fast",
+    "model": "midjourney-imagine",
     "prompt": "Minimalist Scandinavian architectural studio bathed in golden morning light, warm oak furniture, linen textures, 35mm editorial photography --ar 16:9 --stylize 250"
   }'
 ```
 
-*(Full pricing & Economy vs Fast guide: [Midjourney API Without Discord (2026)](https://modelpop.dev/blog/midjourney-api-without-discord-pricing-2026))*
+*(Full pricing & REST guide: [Midjourney API Without Discord (2026)](https://modelpop.dev/blog/midjourney-api-without-discord-pricing-2026))*
 
 ### 2. Chat Completions (OpenAI SDK — Python)
 
@@ -112,7 +111,7 @@ examples/
 │   ├── requirements.txt
 │   ├── chat_openai.py           # OpenAI Python SDK against ModelPop
 │   ├── image_generation.py      # gpt-image-2.6-flare / nano-banana-pro
-│   ├── midjourney_imagine.py    # midjourney-imagine-economy / midjourney-imagine-fast (no Discord)
+│   ├── midjourney_imagine.py    # midjourney-imagine 4-image grids (no Discord)
 │   └── video_generation.py      # grok-imagine-video-1.5 / wan3.0-video
 └── node/
     ├── package.json
@@ -125,7 +124,7 @@ examples/
 ## Links & Contact
 
 - **Website:** [https://modelpop.dev](https://modelpop.dev)
-- **Live Pricing & 45-Model Catalog:** [https://modelpop.dev/pricing](https://modelpop.dev/pricing)
+- **Live Pricing & 44-Model Catalog:** [https://modelpop.dev/pricing](https://modelpop.dev/pricing)
 - **Prompt Hub (88 Verified Demos & API Recipes):** [https://modelpop.dev/prompts](https://modelpop.dev/prompts)
 - **Engineering Blog & Benchmarks:** [https://modelpop.dev/blog](https://modelpop.dev/blog)
 - **Documentation & OpenAPI Spec:** [https://modelpop.dev/docs/](https://modelpop.dev/docs/) · [openapi.json](https://modelpop.dev/docs/openapi.json)
