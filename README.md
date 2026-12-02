@@ -1,7 +1,7 @@
 # ModelPop AI — Unified AI API Examples
 
 > **One API key, prepaid USD pay-as-you-go, $0 monthly subscription, $0 on failed image/video tasks.**  
-> Official site: [modelpop.dev](https://modelpop.dev) · [Live Pricing](https://modelpop.dev/pricing) · [API Docs](https://modelpop.dev/docs/) · [Prompt Hub (88 Recipes)](https://modelpop.dev/prompts) · [Engineering Blog](https://modelpop.dev/blog) · [llms.txt](https://modelpop.dev/llms.txt) · [Creem Store](https://creem.io/stores/modelpop)
+> Official site: [modelpop.dev](https://modelpop.dev) · [Live Pricing](https://modelpop.dev/pricing) · [API Docs](https://modelpop.dev/docs/) · [Prompt Hub](https://modelpop.dev/prompts) · [Engineering Blog](https://modelpop.dev/blog) · [llms.txt](https://modelpop.dev/llms.txt) · [Creem Store](https://creem.io/stores/modelpop)
 
 ModelPop AI is an independent, OpenAI- and Anthropic-compatible API gateway offering a **growing catalog of flagship text, image, and video AI models** — including **Midjourney Imagine (no Discord)**, **Seedance 2.5 Pro**, **Wan 3.0**, **Grok Imagine Video 1.5**, **MiniMax H3**, **GPT Image 2.6**, **NanoBanana Pro / 2.1**, **Seedream 5.5**, **Claude**, **GPT**, and **Gemini**.
 
@@ -126,7 +126,7 @@ examples/
 
 - **Website:** [https://modelpop.dev](https://modelpop.dev)
 - **Live Pricing & Model Catalog:** [https://modelpop.dev/pricing](https://modelpop.dev/pricing)
-- **Prompt Hub (88 Verified Demos & API Recipes):** [https://modelpop.dev/prompts](https://modelpop.dev/prompts)
+- **Prompt Hub (Verified Demos & API Recipes):** [https://modelpop.dev/prompts](https://modelpop.dev/prompts)
 - **Engineering Blog & Benchmarks:** [https://modelpop.dev/blog](https://modelpop.dev/blog)
 - **Documentation & OpenAPI Spec:** [https://modelpop.dev/docs/](https://modelpop.dev/docs/) · [openapi.json](https://modelpop.dev/docs/openapi.json)
 - **LLM-Readable Docs:** [llms.txt](https://modelpop.dev/llms.txt) · [llms-full.txt](https://modelpop.dev/llms-full.txt)
