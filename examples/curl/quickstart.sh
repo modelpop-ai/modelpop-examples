@@ -26,12 +26,13 @@ curl -sS https://modelpop.dev/v1/images/generations \
 echo ""
 
 echo "=== 3. Midjourney 4-Image Grid Without Discord (midjourney-imagine) ==="
-curl -sS https://modelpop.dev/v1/images/generations \
+curl -sS --fail-with-body --max-time 600 https://modelpop.dev/v1/images/generations \
   -H "Authorization: Bearer $MODELPOP_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "model": "midjourney-imagine",
-    "prompt": "Minimalist Scandinavian architectural studio bathed in golden morning light, warm oak furniture, linen textures, 35mm editorial photography --ar 16:9 --stylize 250"
+    "prompt": "Minimalist Scandinavian architectural studio bathed in golden morning light, warm oak furniture, linen textures, 35mm editorial photography --ar 16:9 --stylize 250",
+    "n": 1
   }'
 echo ""
 

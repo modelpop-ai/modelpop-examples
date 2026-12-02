@@ -19,8 +19,11 @@ resp = requests.post(
             "warm oak furniture, unbleached linen textures, 35mm editorial photography "
             "--ar 16:9 --stylize 250"
         ),
+        "n": 1,
     },
-    timeout=180,
+    # Pooled Midjourney grids typically take 3-9 minutes (gateway sync wait ceiling is 600s)
+    timeout=600,
 )
 resp.raise_for_status()
+# Download and persist the returned image URL promptly (~24h retention)
 print(resp.json())

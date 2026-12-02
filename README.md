@@ -42,16 +42,17 @@ export MODELPOP_API_KEY="sk-your-key-here"
 ### 1. Midjourney API Without Discord (`midjourney-imagine` — cURL)
 
 ```bash
-curl https://modelpop.dev/v1/images/generations \
+curl --fail-with-body --max-time 600 https://modelpop.dev/v1/images/generations \
   -H "Authorization: Bearer $MODELPOP_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "model": "midjourney-imagine",
-    "prompt": "Minimalist Scandinavian architectural studio bathed in golden morning light, warm oak furniture, linen textures, 35mm editorial photography --ar 16:9 --stylize 250"
+    "prompt": "Minimalist Scandinavian architectural studio bathed in golden morning light, warm oak furniture, linen textures, 35mm editorial photography --ar 16:9 --stylize 250",
+    "n": 1
   }'
 ```
 
-*(Full pricing & REST guide: [Midjourney API Without Discord (2026)](https://modelpop.dev/blog/midjourney-api-without-discord-pricing-2026))*
+*(Note: Pooled Midjourney renders typically take 3–9 minutes, so set HTTP client timeouts to ≥ 600s, keep `"n": 1`, and download returned URLs promptly—links expire in ~24h or pass `"response_format": "b64_json"`. Full guide: [Midjourney API Without Discord (2026)](https://modelpop.dev/blog/midjourney-api-without-discord-pricing-2026))*
 
 ### 2. Chat Completions (OpenAI SDK — Python)
 
