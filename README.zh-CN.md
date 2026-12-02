@@ -1,0 +1,76 @@
+# ModelPop AI — 统一多模态 AI API 接入示例（好用又便宜的 AI API 聚合网关）
+
+> **一把 API Key · 零月费 · 零平台抽成 · $10 起一次性预付永不过期 · 生图/生视频失败自动全额退费 ($0)。**  
+> **语言:** [English](./README.md) | 简体中文  
+> 官网：[modelpop.dev/zh-CN](https://modelpop.dev/zh-CN/) · [实时价格目录](https://modelpop.dev/zh-CN/pricing) · [好用便宜 AI API 网站对比指南](https://modelpop.dev/zh-CN/blog/best-cheap-ai-api-gateway-2026) · [中文文档](https://modelpop.dev/docs/zh/) · [提示词库](https://modelpop.dev/zh-CN/prompts) · [中文 llms.txt](https://modelpop.dev/llms-zh-CN.txt)
+
+**ModelPop AI** 是一个面向全球与中文开发者的独立多模态 AI API 聚合网关，完全兼容 OpenAI (`/v1`)、Anthropic (`/v1/messages`) 与 Gemini 协议。只需一个账号与一把 Key，即可统一调用持续扩充的旗舰文本、图像与视频模型：
+
+- **旗舰文本与编程模型**：Claude Opus 4.6、Claude Sonnet 4.6、GPT-5.4、Gemini 3.1、DeepSeek —— 可直接作为 **Claude Code / Cursor / Cline / Codex / Dify / NextChat** 的稳定省钱中转。
+- **免 Discord Midjourney REST API**：`midjourney-imagine` 固定 **$0.04 / 组四宫格**（4 张图，约比官方额外 Fast GPU 低 40%，$10 可生成 250 组共 1,000 张图），免 Discord 机器人、免封号风险。
+- **高性价比批量生图与视频生成 API**：GPT Image 2.6（`$0.009/张` 起）、NanoBanana Pro / 2.1、Seedream 5.5、Seedance 2.5 Pro、Wan 3.0、MiniMax H3、Grok Imagine Video 1.5（`$0.029/秒` 起）。
+
+---
+
+## 为什么选择 ModelPop AI（OpenRouter / fal.ai / Replicate 替代方案）
+
+| 对比维度 | ModelPop AI | 传统多平台直连 | OpenRouter / 常见中转 | fal.ai / Replicate |
+| :--- | :--- | :--- | :--- | :--- |
+| **覆盖模态** | **文本 + 图像 + 视频 + Midjourney** 一站式 | 需分别注册 5–8 家账号 | 偏重文本，缺视频与 Midjourney | 偏重视觉，缺顶级文本编程模型 |
+| **月费与抽成** | **$0 月费 · 0% 平台抽成** | 各家独立账单 | 常见 5%–5.5% 充值手续费 | 按算力秒数/次计费 |
+| **预付余额规则** | **$10 起一次性预付，永不过期** | 多数需绑定信用卡自动续费 | 预付余额 | 预付或后付 |
+| **失败任务退款** | **生图/生视频失败自动全额退费 ($0)** | 视厂商而定 | 视上游而定 | 部分失败仍扣算力费 |
+| **在线调试台** | 内置 **Web AI Studio**（实时美元预估 + 官方省钱对比） | 分散在各自后台 | 基础聊天界面 | 独立 Playground |
+
+---
+
+## 30 秒快速接入
+
+1. 前往 [modelpop.dev/zh-CN](https://modelpop.dev/zh-CN/) 注册并创建 API Key。
+2. 在环境变量或工具设置中填入：
+   - **Base URL**: `https://modelpop.dev/v1`
+   - **API Key**: `sk-你的密钥`
+
+### 1. 免 Discord 调用 Midjourney (`midjourney-imagine`)
+
+```bash
+curl --fail-with-body --max-time 600 https://modelpop.dev/v1/images/generations \
+  -H "Authorization: Bearer $MODELPOP_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "midjourney-imagine",
+    "prompt": "Minimalist Scandinavian architectural studio bathed in golden morning light, 35mm editorial photography --ar 16:9 --stylize 250",
+    "n": 1
+  }'
+```
+
+*(提示：Midjourney 池化渲染通常需要 3–9 分钟，请设置客户端超时 ≥ 600 秒、保持 `"n": 1`，并及时保存返回的图片链接，链接有效期约 24 小时。完整中文教程：[2026 免 Discord Midjourney API 价格与接入指南](https://modelpop.dev/zh-CN/blog/midjourney-api-without-discord-pricing-2026))*
+
+### 2. Python OpenAI SDK 接入示例
+
+```python
+import os
+from openai import OpenAI
+
+client = OpenAI(
+    api_key=os.environ["MODELPOP_API_KEY"],
+    base_url="https://modelpop.dev/v1",
+)
+
+resp = client.chat.completions.create(
+    model="gpt-6.2-astra",
+    messages=[{"role": "user", "content": "用两句话介绍统一多模态 AI API 网关的优势。"}],
+)
+print(resp.choices[0].message.content)
+```
+
+---
+
+## 相关链接
+
+- **官网（中文）**：[https://modelpop.dev/zh-CN/](https://modelpop.dev/zh-CN/)
+- **2026 好用便宜的 AI API 网站完整指南**：[https://modelpop.dev/zh-CN/blog/best-cheap-ai-api-gateway-2026](https://modelpop.dev/zh-CN/blog/best-cheap-ai-api-gateway-2026)
+- **实时价格目录**：[https://modelpop.dev/zh-CN/pricing](https://modelpop.dev/zh-CN/pricing)
+- **中文技术文档**：[https://modelpop.dev/docs/zh/](https://modelpop.dev/docs/zh/)
+- **第三方社区档案**：[AlternativeTo](https://alternativeto.net/software/modelpop-ai/about/) · [Dev.to](https://dev.to/modelpopai) · [Hashnode](https://modelpopai.hashnode.dev)
+- **技术与账单支持**：`support@modelpop.dev`
