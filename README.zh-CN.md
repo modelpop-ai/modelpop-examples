@@ -7,7 +7,10 @@
 **ModelPop AI** 是一个面向全球与中文开发者的独立多模态 AI API 聚合网关，完全兼容 OpenAI (`/v1`)、Anthropic (`/v1/messages`) 与 Gemini 协议。只需一个账号与一把 Key，即可统一调用持续扩充的旗舰文本、图像与视频模型：
 
 - **旗舰文本与编程模型**：Claude Opus 4.6、Claude Sonnet 4.6、GPT-5.4、Gemini 3.1、DeepSeek —— 可直接作为 **Claude Code / Cursor / Cline / Codex / Dify / NextChat** 的稳定省钱中转。
-- **免 Discord Midjourney REST API**：`midjourney-imagine` 固定 **$0.04 / 组四宫格**（4 张图，约比官方额外 Fast GPU 低 40%，$10 可生成 250 组共 1,000 张图），免 Discord 机器人、免封号风险。
+- **免 Discord Midjourney REST API（全系 3 款模型）**：
+  - `midjourney-imagine`（异步四宫格）：固定 **$0.045 / 组四宫格**（4 张图，`$10` 可生成 222 组共 888 张图，约比官方额外 Fast GPU 低 32.5%）；
+  - `midjourney-imagine-v8.2`（同步旗舰 V8.2）：单次直出 4 张独立高清图，**$0.045/张**（1K）或 **`--hd` 原生 2K $0.056/张**，支持单图参考与 `--sref`；
+  - `midjourney-imagine-v7`（同步经典 V7）：单次直出 4 张独立图，**$0.045/张**（1K），完整支持 `--sref`、`--oref`、`--stop` 与 `::` 多提示词权重。
 - **高性价比批量生图与视频生成 API**：GPT Image 2.6（`$0.009/张` 起）、NanoBanana Pro / 2.1、Seedream 5.5、Seedance 2.5 Pro、Wan 3.0、MiniMax H3、Grok Imagine Video 1.5（`$0.029/秒` 起）。
 
 ---

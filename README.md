@@ -19,7 +19,9 @@ All prices below match the live catalog at [`https://modelpop.dev/api/pricing`](
 
 | Model | Modality | ModelPop Price (USD) | $10 Prepaid Output | Primary Endpoint |
 | :--- | :--- | :--- | :--- | :--- |
-| `midjourney-imagine` | Image | `$0.040` / 4-image grid | **250 grids (1,000 images)** | `POST /v1/images/generations` |
+| `midjourney-imagine` | Image | `$0.045` / 4-image grid | **222 grids (888 images)** | `POST /generations` (async) |
+| `midjourney-imagine-v8.2` | Image | `$0.045/img` (1K) · `$0.056/img` (`--hd` 2K) | **4 separate HD images/call** | `POST /v1/images/generations` (sync) |
+| `midjourney-imagine-v7` | Image | `$0.045/img` (1K, `--sref`/`--oref`/`--stop`) | **4 separate images/call** | `POST /v1/images/generations` (sync) |
 | `gpt-image-2.6-flare` / `sunburst` | Image | Flare `$0.009` (1K/2K), `$0.012` (4K) · Sunburst `$0.012–$0.016` | **~1,111 images (Flare)** | `POST /v1/images/generations` |
 | `nano-banana-pro` / `nano-banana-2.1` | Image | Pro `$0.024–$0.0295/img` · 2.1 `$0.018–$0.022/img` | **416 (1K) / 338 (4K)** | `POST /v1/images/generations` |
 | `grok-imagine-video-1.5` | Video | 480p `$0.029/s` · 720p `$0.049/s` (`$0.245/5s`) · 1080p `$0.088/s` | **~40 clips (720p 5s)** | `POST /v1/videos/generations` |
