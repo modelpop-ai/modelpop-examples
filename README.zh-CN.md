@@ -1,4 +1,4 @@
-# ModelPop AI — 统一多模态 AI API 接入示例（好用又便宜的 AI API 聚合网关）
+# ModelPop AI — 统一多模态 AI API 接入示例（便宜好用的 AI API 中转站与聚合网关）
 
 > **一把 API Key · 零月费 · 零平台抽成 · $10 起一次性预付永不过期 · 生图/生视频失败自动全额退费 ($0)。**  
 > **语言:** [English](./README.md) | 简体中文  
