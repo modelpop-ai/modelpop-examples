@@ -129,6 +129,10 @@ examples/
     └── vercel_ai_sdk.ts            # Vercel AI SDK (@ai-sdk/openai) example
 └── benchmark/
     └── verify_latency_and_parity.py # Independent latency, success-rate & JSON parity verifier
+└── patterns/
+    └── fallback_and_retry.py        # Automatic model switching (Claude -> GPT -> DeepSeek) + retry
+└── tools/
+    └── cost_calculator.py           # Live /api/pricing CLI cost & formula inspector
 ```
 
 ## Links & Contact
