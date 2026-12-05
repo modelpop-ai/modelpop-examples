@@ -127,6 +127,8 @@ examples/
     ├── claude-code-cursor-dify.md  # Claude Code, Cursor, Cline, Dify, Open WebUI & LobeChat
     ├── langchain_chat.py           # LangChain ChatOpenAI drop-in example
     └── vercel_ai_sdk.ts            # Vercel AI SDK (@ai-sdk/openai) example
+└── benchmark/
+    └── verify_latency_and_parity.py # Independent latency, success-rate & JSON parity verifier
 ```
 
 ## Links & Contact
