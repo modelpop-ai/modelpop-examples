@@ -108,6 +108,15 @@ curl https://modelpop.dev/v1/videos/generations \
 ## Repository Structure
 
 ```text
+adapters/
+├── README.md                        # 1-line fal.subscribe() & replicate.run() migration guide
+├── js/
+│   ├── modelpop.mjs                 # Zero-dependency JS/TS unified /v1/videos + fal/Replicate shims
+│   ├── modelpop.d.ts                # Full TypeScript definitions
+│   └── modelpop.test.mjs            # Automated Node.js unit tests
+└── python/
+    ├── modelpop_adapters.py         # Zero-dependency Python unified /v1/videos + fal_client/replicate shims
+    └── test_modelpop_adapters.py    # Automated Python unittest suite
 examples/
 ├── curl/
 │   └── quickstart.sh            # Chat, GPT Image, Midjourney & video cURL examples
@@ -148,7 +157,7 @@ examples/
 - **Engineering Blog & Benchmarks:** [https://modelpop.dev/blog](https://modelpop.dev/blog)
 - **Documentation & OpenAPI Spec:** [https://modelpop.dev/docs/](https://modelpop.dev/docs/) · [openapi.json](https://modelpop.dev/docs/openapi.json)
 - **LLM-Readable Docs:** [llms.txt](https://modelpop.dev/llms.txt) · [llms-full.txt](https://modelpop.dev/llms-full.txt)
-- **Community & Profiles:** [AlternativeTo](https://alternativeto.net/software/modelpop-ai/about/) · [Dev.to](https://dev.to/modelpopai) · [Hashnode](https://modelpopai.hashnode.dev)
+- **Community & Profiles:** [AlternativeTo](https://alternativeto.net/software/modelpop-ai/about/) · [SaaSHub](https://www.saashub.com/modelpop-ai-alternatives) · [Medium](https://medium.com/@modelpopdev) · [Hashnode](https://modelpopai.hashnode.dev) · [Dev.to](https://dev.to/modelpopai)
 - **Prepaid Credit Packs (Creem):** [https://creem.io/stores/modelpop](https://creem.io/stores/modelpop)
 - **Technical & Billing Support:** `support@modelpop.dev`
 - **Enterprise & Partnerships:** `hi@modelpop.dev`

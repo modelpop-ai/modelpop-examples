@@ -1,0 +1,110 @@
+import json
+import unittest
+from typing import Any, Dict, List, Optional, Tuple
+
+from modelpop_adapters import ModelPopClient, ModelPopError, resolve_model_id
+
+
+class ModelPopAdaptersTests(unittest.TestCase):
+    def _mock_transport(self, responses: List[Tuple[int, Dict[str, Any]]]):
+        calls: List[Dict[str, Any]] = []
+        queue = list(responses)
+
+        def transport(
+            method: str,
+            url: str,
+            headers: Dict[str, str],
+            body: Optional[Dict[str, Any]],
+            timeout: float,
+        ) -> Tuple[int, str]:
+            calls.append({"method": method, "url": url, "headers": headers, "body": body})
+            status, payload = queue.pop(0)
+            return status, json.dumps(payload)
+
+        return transport, calls
+
+    def test_resolve_model_id(self) -> None:
+        self.assertEqual(resolve_model_id("fal-ai/bytedance/seedance/v2.5/text-to-video"), "seedance-2.5")
+        self.assertEqual(resolve_model_id("doubao-seedance-2.5"), "seedance-2.5")
+        self.assertEqual(resolve_model_id("seedance-2.5"), "seedance-2.5")
+        self.assertEqual(resolve_model_id("fal-ai/wan/v3.0/text-to-video"), "wan3.0-video")
+        self.assertEqual(resolve_model_id("gemini-3-pro-image-preview"), "nano-banana-pro")
+        self.assertEqual(resolve_model_id("wan-video/wan-3.0:sha256"), "wan3.0-video")
+        self.assertEqual(resolve_model_id("midjourney/v8.2"), "midjourney-imagine-v8.2")
+
+    def test_fal_subscribe_video_unified_polling(self) -> None:
+        transport, calls = self._mock_transport(
+            [
+                (200, {"id": "vid_99", "status": "queued", "progress": 0}),
+                (200, {"id": "vid_99", "status": "completed", "progress": 100, "video": {"url": "https://cdn.modelpop.dev/vid_99.mp4"}}),
+            ]
+        )
+        client = ModelPopClient(api_key="sk-test", poll_interval=0.001, transport=transport)
+        events: List[str] = []
+
+        out = client.fal_subscribe(
+            "fal-ai/bytedance/seedance/v2.5/image-to-video",
+            arguments={
+                "prompt": "Neon rain over Tokyo alley",
+                "image_url": "https://example.com/start.png",
+                "duration": "5s",
+                "resolution": "720p",
+                "aspect_ratio": "16:9",
+            },
+            on_queue_update=lambda ev: events.append(ev["status"]),
+        )
+
+        self.assertEqual(out["video"]["url"], "https://cdn.modelpop.dev/vid_99.mp4")
+        self.assertEqual(out["video"]["content_url"], "https://modelpop.dev/v1/videos/vid_99/content")
+        self.assertEqual(events, ["QUEUED", "COMPLETED"])
+        self.assertEqual(calls[0]["url"], "https://modelpop.dev/v1/videos")
+        self.assertEqual(
+            calls[0]["body"],
+            {
+                "model": "seedance-2.5",
+                "prompt": "Neon rain over Tokyo alley",
+                "duration": 5,
+                "resolution": "720p",
+                "ratio": "16:9",
+                "image_url": "https://example.com/start.png",
+            },
+        )
+        self.assertEqual(calls[1]["url"], "https://modelpop.dev/v1/videos/vid_99")
+
+    def test_replicate_run_image_and_video(self) -> None:
+        transport, calls = self._mock_transport(
+            [
+                (200, {"id": "grok_1", "status": "completed", "video": {"url": "https://cdn.modelpop.dev/grok_1.mp4"}}),
+                (200, {"data": [{"url": "https://cdn.modelpop.dev/gpt_img_1.png"}]}),
+            ]
+        )
+        client = ModelPopClient(api_key="sk-test", poll_interval=0.001, transport=transport)
+
+        vid_url = client.replicate_run(
+            "xai/grok-imagine-video-1.5",
+            input={"prompt": "Golden sunset ridge", "duration": 5, "resolution": "720p"},
+        )
+        self.assertEqual(vid_url, "https://cdn.modelpop.dev/grok_1.mp4")
+
+        img_urls = client.replicate_run(
+            "fal-ai/gpt-image-2.6",
+            input={"prompt": "Isometric gateway icon", "size": "1K"},
+        )
+        self.assertEqual(img_urls, ["https://cdn.modelpop.dev/gpt_img_1.png"])
+        self.assertEqual(calls[1]["body"]["model"], "gpt-image-2.6-sunburst")
+
+    def test_failed_video_raises_modelpop_error(self) -> None:
+        transport, _ = self._mock_transport(
+            [
+                (200, {"id": "vid_err", "status": "queued"}),
+                (200, {"id": "vid_err", "status": "failed", "error": {"message": "Upstream timeout"}}),
+            ]
+        )
+        client = ModelPopClient(api_key="sk-test", poll_interval=0.001, transport=transport)
+        with self.assertRaises(ModelPopError) as ctx:
+            client.generate_video(model="MiniMax-H3", prompt="test", duration=5)
+        self.assertEqual(ctx.exception.task_id, "vid_err")
+
+
+if __name__ == "__main__":
+    unittest.main()

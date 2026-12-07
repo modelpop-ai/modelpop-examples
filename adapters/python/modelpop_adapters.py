@@ -1,0 +1,473 @@
+"""Zero-dependency ModelPop AI unified media client + 1-line drop-in adapters
+for `fal_client.subscribe(...)` and `replicate.run(...)`.
+
+Uses ModelPop AI's live model names and unified `/v1/videos` + `/v1/images/generations`
+endpoints (with automatic $0 refund on failed media tasks).
+
+Docs: https://modelpop.dev/docs/#/video
+Live pricing: https://modelpop.dev/pricing
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+
+DEFAULT_BASE_URL = "https://modelpop.dev"
+
+# Common external model IDs (fal.ai, Replicate, vendor aliases) mapped to
+# ModelPop AI's live canonical model IDs.
+MODEL_ALIASES: Dict[str, str] = {
+    # Seedance 2.5 / 2.0 (Video)
+    "fal-ai/bytedance/seedance/v2.5/text-to-video": "seedance-2.5",
+    "fal-ai/bytedance/seedance/v2.5/image-to-video": "seedance-2.5",
+    "fal-ai/bytedance/seedance/v2.5/pro/text-to-video": "seedance-2.5",
+    "fal-ai/bytedance/seedance/v2.5/pro/image-to-video": "seedance-2.5",
+    "fal-ai/seedance-2.5": "seedance-2.5",
+    "doubao-seedance-2.5": "seedance-2.5",
+    "seedance-2.5-pro": "seedance-2.5",
+    "seedance-2.5-pro-cn": "seedance-2.5-cn",
+    "fal-ai/bytedance/seedance/v2.0/text-to-video": "seedance-2.0",
+    "fal-ai/bytedance/seedance/v2.0/image-to-video": "seedance-2.0",
+    "doubao-seedance-2.0": "seedance-2.0",
+    "seedance-2.0-pro": "seedance-2.0",
+    "seedance-2.0-pro-cn": "seedance-2.0-cn",
+    "doubao-seedance-2.0-fast": "seedance-2.0-fast",
+    # Wan 3.0 (Video)
+    "fal-ai/wan/v3.0/text-to-video": "wan3.0-video",
+    "fal-ai/wan/v3.0/image-to-video": "wan3.0-video",
+    "fal-ai/wan-3.0": "wan3.0-video",
+    "wavespeedai/wan-3.0": "wan3.0-video",
+    "wan-video/wan-3.0": "wan3.0-video",
+    "fal-ai/wan/v3.0/prime": "wan3.0-video-prime",
+    # Grok Imagine Video 1.5 (Video)
+    "fal-ai/grok-imagine-video": "grok-imagine-video-1.5",
+    "grok-imagine-1.5-video-ext": "grok-imagine-video-1.5",
+    "xai/grok-imagine-video-1.5": "grok-imagine-video-1.5",
+    # MiniMax H3 (Video)
+    "fal-ai/minimax/video-01": "MiniMax-H3",
+    "fal-ai/minimax/hailuo-02/standard/text-to-video": "MiniMax-H3",
+    "fal-ai/minimax/hailuo-02/pro/text-to-video": "MiniMax-H3-Max",
+    "minimax/video-01": "MiniMax-H3",
+    "minimax-h3": "MiniMax-H3",
+    "minimax-h3-max": "MiniMax-H3-Max",
+    # GPT Image 2.6 / 2.5 (Image)
+    "fal-ai/gpt-image-2.6": "gpt-image-2.6-sunburst",
+    "openai/gpt-image-2.6": "gpt-image-2.6-sunburst",
+    "fal-ai/gpt-image-2.6-flare": "gpt-image-2.6-flare",
+    "fal-ai/gpt-image-2.5": "gpt-image-2.5-sunburst",
+    # NanoBanana Pro / 2.1 (Image)
+    "fal-ai/nano-banana-pro": "nano-banana-pro",
+    "google/nano-banana-pro": "nano-banana-pro",
+    "gemini-3-pro-image-preview": "nano-banana-pro",
+    "fal-ai/nano-banana-2": "nano-banana-2.1",
+    "google/nano-banana-2": "nano-banana-2.1",
+    "gemini-3.1-flash-image-preview": "nano-banana-2.1",
+    # Seedream 5.5 (Image)
+    "fal-ai/bytedance/seedream/v5": "Seedream5.5",
+    "bytedance/seedream-5.5": "Seedream5.5",
+    "seedream-5.5": "Seedream5.5",
+    # Midjourney (Image — no Discord required)
+    "midjourney/v8.2": "midjourney-imagine-v8.2",
+    "midjourney/v7": "midjourney-imagine-v7",
+    "midjourney/imagine": "midjourney-imagine",
+}
+
+_IMAGE_PATTERNS = (
+    re.compile(r"^gpt-image-", re.I),
+    re.compile(r"^nano-banana-", re.I),
+    re.compile(r"^seedream", re.I),
+    re.compile(r"^midjourney-", re.I),
+    re.compile(r"-image-", re.I),
+)
+
+
+class ModelPopError(RuntimeError):
+    """Raised on HTTP errors, failed generation jobs (auto-refunded to $0), or timeouts."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        status: Optional[int] = None,
+        body: Any = None,
+        task_id: Optional[str] = None,
+    ) -> None:
+        super().__init__(message)
+        self.status = status
+        self.body = body
+        self.task_id = task_id
+
+
+def resolve_model_id(model: str) -> str:
+    if not isinstance(model, str) or not model.strip():
+        raise ValueError("ModelPop adapter: `model` must be a non-empty string")
+    cleaned = model.strip()
+    if ":" in cleaned:
+        cleaned = cleaned.split(":", 1)[0]
+    return MODEL_ALIASES.get(cleaned) or MODEL_ALIASES.get(cleaned.lower()) or cleaned
+
+
+def is_image_model(model: str) -> bool:
+    canonical = resolve_model_id(model)
+    return any(p.search(canonical) for p in _IMAGE_PATTERNS)
+
+
+def _normalize_duration(value: Any) -> Optional[Union[int, float]]:
+    if value is None or value == "":
+        return None
+    if isinstance(value, (int, float)):
+        return value
+    raw = str(value).strip().rstrip("sS")
+    try:
+        num = float(raw)
+        return int(num) if num.is_integer() else num
+    except ValueError:
+        return None
+
+
+def _extract_video_url(payload: Dict[str, Any], base_url: str, task_id: str) -> str:
+    candidates = [
+        (payload.get("video") or {}).get("url") if isinstance(payload.get("video"), dict) else None,
+        (payload.get("content") or {}).get("video_url") if isinstance(payload.get("content"), dict) else None,
+        (payload.get("content") or {}).get("url") if isinstance(payload.get("content"), dict) else None,
+        ((payload.get("task") or {}).get("content") or {}).get("url") if isinstance(payload.get("task"), dict) else None,
+        payload.get("video_url"),
+        (payload.get("metadata") or {}).get("video_url") if isinstance(payload.get("metadata"), dict) else None,
+    ]
+    for c in candidates:
+        if isinstance(c, str) and c.strip():
+            return c
+    return f"{base_url}/v1/videos/{urllib.parse.quote(task_id, safe='')}/content"
+
+
+def _default_transport(
+    method: str,
+    url: str,
+    headers: Dict[str, str],
+    body: Optional[Dict[str, Any]],
+    timeout: float,
+) -> Tuple[int, str]:
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.status, resp.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="replace") if exc.fp else str(exc)
+        return exc.code, err_body
+
+
+class ModelPopClient:
+    """Zero-dependency client for ModelPop AI's unified `/v1/videos` & `/v1/images/generations` APIs."""
+
+    def __init__(
+        self,
+        api_key: Optional[str] = None,
+        base_url: Optional[str] = None,
+        poll_interval: float = 5.0,
+        timeout: float = 600.0,
+        transport: Optional[Callable[[str, str, Dict[str, str], Optional[Dict[str, Any]], float], Tuple[int, str]]] = None,
+    ) -> None:
+        self.api_key = api_key or os.environ.get("MODELPOP_API_KEY")
+        self.base_url = (base_url or os.environ.get("MODELPOP_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
+        self.poll_interval = poll_interval
+        self.timeout = timeout
+        self._transport = transport or _default_transport
+
+    def _headers(self) -> Dict[str, str]:
+        if not self.api_key:
+            raise ValueError("Missing MODELPOP_API_KEY. Set os.environ['MODELPOP_API_KEY'] or pass api_key=...")
+        return {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+            "User-Agent": "modelpop-adapters-python/1.0",
+        }
+
+    def _request_json(self, method: str, path: str, body: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        url = path if path.startswith("http") else f"{self.base_url}{path}"
+        status, text = self._transport(method, url, self._headers(), body, self.timeout)
+        try:
+            data = json.loads(text) if text else {}
+        except json.JSONDecodeError:
+            data = {"raw": text}
+        if not (200 <= status < 300):
+            err_msg = (
+                (data.get("error") or {}).get("message")
+                if isinstance(data, dict) and isinstance(data.get("error"), dict)
+                else data.get("message") if isinstance(data, dict) else None
+            ) or f"HTTP {status}: {text[:300]}"
+            raise ModelPopError(err_msg, status=status, body=data)
+        return data
+
+    def generate_video(
+        self,
+        *,
+        model: str,
+        prompt: str,
+        image_url: Optional[str] = None,
+        duration: Optional[Union[int, float, str]] = None,
+        resolution: Optional[str] = None,
+        ratio: Optional[str] = None,
+        on_queue_update: Optional[Callable[[Dict[str, Any]], None]] = None,
+        poll_interval: Optional[float] = None,
+        timeout: Optional[float] = None,
+        extra: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        canonical = resolve_model_id(model)
+        payload: Dict[str, Any] = {"model": canonical, "prompt": prompt}
+        norm_dur = _normalize_duration(duration)
+        if norm_dur is not None:
+            payload["duration"] = norm_dur
+        if resolution:
+            payload["resolution"] = resolution
+        if ratio:
+            payload["ratio"] = ratio
+        if image_url:
+            payload["image_url"] = image_url
+        if extra:
+            payload.update(extra)
+
+        created = self._request_json("POST", "/v1/videos", payload)
+        task_id = created.get("id") or created.get("task_id") or created.get("request_id")
+        if not task_id:
+            raise ModelPopError("Video submit response missing task id", body=created)
+
+        deadline = time.monotonic() + (timeout if timeout is not None else self.timeout)
+        interval = poll_interval if poll_interval is not None else self.poll_interval
+        latest = created
+
+        while True:
+            status = str(latest.get("status") or "queued").lower()
+            if on_queue_update is not None:
+                on_queue_update(
+                    {
+                        "status": "COMPLETED" if status in {"completed", "succeeded", "done"} else status.upper(),
+                        "progress": latest.get("progress", 0),
+                        "task_id": task_id,
+                        "raw": latest,
+                    }
+                )
+            if status in {"completed", "succeeded", "done"}:
+                content_url = f"{self.base_url}/v1/videos/{urllib.parse.quote(task_id, safe='')}/content"
+                video_url = _extract_video_url(latest, self.base_url, task_id)
+                return {
+                    "id": task_id,
+                    "model": canonical,
+                    "status": "completed",
+                    "video_url": video_url,
+                    "content_url": content_url,
+                    "raw": latest,
+                }
+            if status in {"failed", "error", "expired", "cancelled"}:
+                err_obj = latest.get("error")
+                msg = (
+                    err_obj.get("message")
+                    if isinstance(err_obj, dict) and err_obj.get("message")
+                    else f'Video task {task_id} ended with status "{status}" (auto-refunded to $0)'
+                )
+                raise ModelPopError(msg, body=latest, task_id=task_id)
+            if time.monotonic() >= deadline:
+                raise ModelPopError(f"Timed out waiting for video task {task_id}", task_id=task_id, body=latest)
+            time.sleep(interval)
+            latest = self._request_json("GET", f"/v1/videos/{urllib.parse.quote(task_id, safe='')}")
+
+    def generate_image(
+        self,
+        *,
+        model: str,
+        prompt: str,
+        size: Optional[str] = None,
+        n: Optional[int] = None,
+        response_format: Optional[str] = None,
+        on_queue_update: Optional[Callable[[Dict[str, Any]], None]] = None,
+        poll_interval: Optional[float] = None,
+        timeout: Optional[float] = None,
+        extra: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        canonical = resolve_model_id(model)
+
+        if canonical == "midjourney-imagine":
+            payload: Dict[str, Any] = {"model": canonical, "prompt": prompt, "n": n or 1}
+            if extra:
+                payload.update(extra)
+            created = self._request_json("POST", "/generations", payload)
+            task_id = created.get("id") or created.get("task_id")
+            if not task_id:
+                raise ModelPopError("Midjourney submit missing task id", body=created)
+            deadline = time.monotonic() + (timeout if timeout is not None else self.timeout)
+            interval = poll_interval if poll_interval is not None else self.poll_interval
+            latest = created
+            while True:
+                status = str(latest.get("status") or "SUBMITTED").upper()
+                if on_queue_update is not None:
+                    on_queue_update({"status": status, "task_id": task_id, "raw": latest})
+                if status in {"SUCCESS", "COMPLETED", "SUCCEEDED"}:
+                    urls: List[str] = []
+                    for key in ("imageUrl", "image_url"):
+                        if isinstance(latest.get(key), str) and latest[key]:
+                            urls.append(latest[key])
+                    if isinstance(latest.get("data"), list):
+                        for item in latest["data"]:
+                            if isinstance(item, dict) and item.get("url"):
+                                urls.append(item["url"])
+                    return {"id": task_id, "model": canonical, "images": [{"url": u} for u in urls], "raw": latest}
+                if status in {"FAILURE", "FAILED", "ERROR"}:
+                    raise ModelPopError(
+                        latest.get("failReason") or f"Midjourney task {task_id} failed (auto-refunded to $0)",
+                        task_id=task_id,
+                        body=latest,
+                    )
+                if time.monotonic() >= deadline:
+                    raise ModelPopError(f"Timed out waiting for Midjourney task {task_id}", task_id=task_id, body=latest)
+                time.sleep(interval)
+                latest = self._request_json("GET", f"/generations/{urllib.parse.quote(task_id, safe='')}")
+
+        payload = {"model": canonical, "prompt": prompt}
+        if size:
+            payload["size"] = size
+        if n is not None:
+            payload["n"] = n
+        if response_format:
+            payload["response_format"] = response_format
+        if extra:
+            payload.update(extra)
+
+        res = self._request_json("POST", "/v1/images/generations", payload)
+        images = [
+            {k: item[k] for k in ("url", "b64_json", "revised_prompt") if k in item}
+            for item in (res.get("data") or [])
+            if isinstance(item, dict)
+        ]
+        return {"model": canonical, "images": images, "raw": res}
+
+    def fal_subscribe(
+        self,
+        application: str,
+        *,
+        arguments: Optional[Dict[str, Any]] = None,
+        on_queue_update: Optional[Callable[[Dict[str, Any]], None]] = None,
+        poll_interval: Optional[float] = None,
+        timeout: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        args = dict(arguments or {})
+        canonical = resolve_model_id(application)
+        if is_image_model(canonical):
+            prompt = args.pop("prompt", "")
+            size = args.pop("size", None) or (args.pop("image_size", None) if isinstance(args.get("image_size"), str) else None)
+            n = args.pop("n", None) or args.pop("num_images", None)
+            resp_fmt = args.pop("response_format", None)
+            out = self.generate_image(
+                model=canonical,
+                prompt=prompt,
+                size=size,
+                n=n,
+                response_format=resp_fmt,
+                on_queue_update=on_queue_update,
+                poll_interval=poll_interval,
+                timeout=timeout,
+                extra=args or None,
+            )
+            return {"images": out["images"], "request_id": out.get("id") or "sync"}
+
+        prompt = args.pop("prompt", "")
+        image_url = args.pop("image_url", None)
+        duration = args.pop("seconds", None) if "seconds" in args else args.pop("duration", None)
+        resolution = args.pop("resolution", None)
+        ratio = args.pop("ratio", None) or args.pop("aspect_ratio", None)
+        out = self.generate_video(
+            model=canonical,
+            prompt=prompt,
+            image_url=image_url,
+            duration=duration,
+            resolution=resolution,
+            ratio=ratio,
+            on_queue_update=on_queue_update,
+            poll_interval=poll_interval,
+            timeout=timeout,
+            extra=args or None,
+        )
+        return {
+            "video": {"url": out["video_url"], "content_url": out["content_url"]},
+            "request_id": out["id"],
+        }
+
+    def replicate_run(
+        self,
+        ref: str,
+        *,
+        input: Optional[Dict[str, Any]] = None,
+        poll_interval: Optional[float] = None,
+        timeout: Optional[float] = None,
+    ) -> Union[str, List[str]]:
+        args = dict(input or {})
+        canonical = resolve_model_id(ref)
+        if is_image_model(canonical):
+            prompt = args.pop("prompt", "")
+            size = args.pop("size", None)
+            n = args.pop("n", None) or args.pop("num_outputs", None)
+            out = self.generate_image(
+                model=canonical,
+                prompt=prompt,
+                size=size,
+                n=n,
+                poll_interval=poll_interval,
+                timeout=timeout,
+                extra=args or None,
+            )
+            return [img.get("url") or img.get("b64_json", "") for img in out["images"] if img.get("url") or img.get("b64_json")]
+
+        prompt = args.pop("prompt", "")
+        image_url = args.pop("image_url", None) or args.pop("image", None)
+        duration = args.pop("seconds", None) if "seconds" in args else args.pop("duration", None)
+        resolution = args.pop("resolution", None)
+        ratio = args.pop("ratio", None) or args.pop("aspect_ratio", None)
+        out = self.generate_video(
+            model=canonical,
+            prompt=prompt,
+            image_url=image_url,
+            duration=duration,
+            resolution=resolution,
+            ratio=ratio,
+            poll_interval=poll_interval,
+            timeout=timeout,
+            extra=args or None,
+        )
+        return out["video_url"]
+
+
+class _FalCompat:
+    def subscribe(
+        self,
+        application: str,
+        arguments: Optional[Dict[str, Any]] = None,
+        *,
+        on_queue_update: Optional[Callable[[Dict[str, Any]], None]] = None,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        return ModelPopClient().fal_subscribe(
+            application, arguments=arguments, on_queue_update=on_queue_update, **kwargs
+        )
+
+
+class _ReplicateCompat:
+    def run(self, ref: str, input: Optional[Dict[str, Any]] = None, **kwargs: Any) -> Union[str, List[str]]:
+        return ModelPopClient().replicate_run(ref, input=input, **kwargs)
+
+
+fal_client = _FalCompat()
+replicate = _ReplicateCompat()
+
+
+def generate_video(**kwargs: Any) -> Dict[str, Any]:
+    return ModelPopClient().generate_video(**kwargs)
+
+
+def generate_image(**kwargs: Any) -> Dict[str, Any]:
+    return ModelPopClient().generate_image(**kwargs)

@@ -67,6 +67,20 @@ resp = client.chat.completions.create(
 print(resp.choices[0].message.content)
 ```
 
+### 3. 1 行代码平替 `fal.subscribe` / `replicate.run`（JS/TS & Python 零依赖适配器）
+
+如果你已在项目里接入了 `fal.ai` 或 `Replicate`，可以直接使用 [`adapters/`](./adapters/README.md) 中的零依赖适配层，改 1 行 import 即可切换到 ModelPop 统一的 `POST /v1/videos` 与 `POST /v1/images/generations`（内置自动轮询与常见外部模型别名映射）：
+
+```js
+// Before: import { fal } from "@fal-ai/client";
+import { fal } from "./adapters/js/modelpop.mjs";
+
+const res = await fal.subscribe("fal-ai/bytedance/seedance/v2.5/image-to-video", {
+  input: { prompt: "Slow tracking shot in golden hour", image_url: "https://example.com/frame.png", duration: "5", resolution: "720p" },
+});
+console.log(res.data.video.url);
+```
+
 ---
 
 ## 相关链接
@@ -75,5 +89,5 @@ print(resp.choices[0].message.content)
 - **2026 好用便宜的 AI API 网站完整指南**：[https://modelpop.dev/zh-CN/blog/best-cheap-ai-api-gateway-2026](https://modelpop.dev/zh-CN/blog/best-cheap-ai-api-gateway-2026)
 - **实时价格目录**：[https://modelpop.dev/zh-CN/pricing](https://modelpop.dev/zh-CN/pricing)
 - **中文技术文档**：[https://modelpop.dev/docs/zh/](https://modelpop.dev/docs/zh/)
-- **第三方社区档案**：[AlternativeTo](https://alternativeto.net/software/modelpop-ai/about/) · [Dev.to](https://dev.to/modelpopai) · [Hashnode](https://modelpopai.hashnode.dev)
+- **第三方社区档案**：[AlternativeTo](https://alternativeto.net/software/modelpop-ai/about/) · [SaaSHub](https://www.saashub.com/modelpop-ai-alternatives) · [Medium](https://medium.com/@modelpopdev) · [Hashnode](https://modelpopai.hashnode.dev) · [稀土掘金](https://juejin.cn/user/1721152311132746)
 - **技术与账单支持**：`support@modelpop.dev`
