@@ -1,0 +1,137 @@
+{
+  "name": "ModelPop AI — Automated Image & Video Pipeline (Midjourney V8.2 / GPT Image 2.6 + Grok/Wan Video)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-manual",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "prompt",
+              "value": "Cinematic studio product shot of a matte cobalt ceramic pour-over coffee dripper on warm travertine stone, soft golden morning sunlight, 35mm editorial photography"
+            },
+            {
+              "name": "image_model",
+              "value": "gpt-image-2.6-flare"
+            },
+            {
+              "name": "video_model",
+              "value": "grok-imagine-video-1.5"
+            }
+          ]
+        }
+      },
+      "id": "set-params",
+      "name": "Set Creative Brief",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://modelpop.dev/v1/images/generations",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.MODELPOP_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"{{ $json.image_model }}\",\n  \"prompt\": \"{{ $json.prompt }}\",\n  \"size\": \"1024x1024\",\n  \"n\": 1\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "generate-image",
+      "name": "Generate Keyframe Image (ModelPop)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://modelpop.dev/v1/videos/generations",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.MODELPOP_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"{{ $('Set Creative Brief').item.json.video_model }}\",\n  \"prompt\": \"Smooth slow dolly-in camera movement with subtle steam rising in warm morning sunlight\",\n  \"image_url\": \"{{ $json.data[0].url }}\",\n  \"duration\": 5,\n  \"resolution\": \"720p\"\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "submit-video",
+      "name": "Submit Video Task (ModelPop)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [960, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Creative Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Creative Brief": {
+      "main": [
+        [
+          {
+            "node": "Generate Keyframe Image (ModelPop)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Keyframe Image (ModelPop)": {
+      "main": [
+        [
+          {
+            "node": "Submit Video Task (ModelPop)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -133,6 +133,9 @@ examples/
     └── fallback_and_retry.py        # Automatic model switching (Claude -> GPT -> DeepSeek) + retry
 └── tools/
     └── cost_calculator.py           # Live /api/pricing CLI cost & formula inspector
+└── n8n/
+    ├── README.md                    # 60-second n8n setup guide
+    └── faceless-ai-video-pipeline.json # Importable n8n keyframe -> video workflow
 ```
 
 ## Links & Contact
