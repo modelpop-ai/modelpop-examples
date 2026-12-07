@@ -141,6 +141,7 @@ examples/
 ## Links & Contact
 
 - **Website:** [https://modelpop.dev](https://modelpop.dev)
+- **Official MCP Server (Claude Code / Cursor / Claude Desktop):** [modelpop-ai/modelpop-mcp-server](https://github.com/modelpop-ai/modelpop-mcp-server)
 - **Best Cheap AI API Gateway Guide (2026):** [English](https://modelpop.dev/blog/best-cheap-ai-api-gateway-2026) · [简体中文](https://modelpop.dev/zh-CN/blog/best-cheap-ai-api-gateway-2026)
 - **Live Pricing & Model Catalog:** [https://modelpop.dev/pricing](https://modelpop.dev/pricing)
 - **Prompt Hub (Verified Demos & API Recipes):** [https://modelpop.dev/prompts](https://modelpop.dev/prompts)
