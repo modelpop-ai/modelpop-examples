@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createModelPopClient, resolveModelId, ModelPopError } from './modelpop.mjs'
+import { buildUnifiedVideoBody, createModelPopClient, resolveModelId, ModelPopError } from './modelpop.mjs'
 
 function makeMockFetch(routes) {
   const calls = []
@@ -28,7 +28,86 @@ test('resolveModelId maps fal/Replicate/vendor aliases to live ModelPop canonica
   assert.equal(resolveModelId('midjourney/v8.2'), 'midjourney-imagine-v8.2')
 })
 
-test('fal.subscribe video submits to unified /v1/videos and auto-polls until completed', async () => {
+test('buildUnifiedVideoBody emits exact backend-verified payloads for all 4 video families', () => {
+  // 1. Seedance (doubao plugin): seconds + size + images[] + input_reference + metadata.{resolution,ratio}
+  assert.deepEqual(
+    buildUnifiedVideoBody('seedance-2.5', {
+      prompt: 'Rain on neon street',
+      imageUrl: 'https://example.com/f.png',
+      duration: '5',
+      resolution: '720P',
+      ratio: '16:9',
+    }),
+    {
+      model: 'seedance-2.5',
+      prompt: 'Rain on neon street',
+      seconds: 5,
+      size: '720p',
+      images: ['https://example.com/f.png'],
+      input_reference: 'https://example.com/f.png',
+      metadata: { resolution: '720p', ratio: '16:9' },
+    }
+  )
+
+  // 2. Wan 3.0 (alibaba plugin): duration + uppercase resolution + ratio + images[]
+  assert.deepEqual(
+    buildUnifiedVideoBody('wan3.0-video', {
+      prompt: 'Ocean waves',
+      imageUrl: 'https://example.com/w.png',
+      duration: 5,
+      resolution: '720p',
+      ratio: '16:9',
+    }),
+    {
+      model: 'wan3.0-video',
+      prompt: 'Ocean waves',
+      duration: 5,
+      resolution: '720P',
+      ratio: '16:9',
+      images: ['https://example.com/w.png'],
+    }
+  )
+
+  // 3. Grok Imagine Video 1.5 (xai plugin): duration + lowercase resolution + aspect_ratio + input_reference
+  assert.deepEqual(
+    buildUnifiedVideoBody('grok-imagine-video-1.5', {
+      prompt: 'Sunset ridge',
+      imageUrl: 'https://example.com/g.png',
+      duration: 5,
+      resolution: '720P',
+      ratio: '16:9',
+    }),
+    {
+      model: 'grok-imagine-video-1.5',
+      prompt: 'Sunset ridge',
+      duration: 5,
+      resolution: '720p',
+      aspect_ratio: '16:9',
+      input_reference: 'https://example.com/g.png',
+    }
+  )
+
+  // 4. MiniMax H3 (hailuo plugin): duration + uppercase resolution + ratio + input_reference
+  assert.deepEqual(
+    buildUnifiedVideoBody('MiniMax-H3', {
+      prompt: 'Studio headphones',
+      imageUrl: 'https://example.com/m.png',
+      duration: 5,
+      resolution: '768p',
+      ratio: '16:9',
+    }),
+    {
+      model: 'MiniMax-H3',
+      prompt: 'Studio headphones',
+      duration: 5,
+      resolution: '768P',
+      ratio: '16:9',
+      input_reference: 'https://example.com/m.png',
+    }
+  )
+})
+
+test('fal.subscribe video submits Seedance I2V to /v1/videos with exact doubao fields and auto-polls', async () => {
   const { fetchImpl, calls } = makeMockFetch([
     { status: 200, body: { id: 'vid_123', status: 'queued', progress: 0 } },
     { status: 200, body: { id: 'vid_123', status: 'in_progress', progress: 55 } },
@@ -58,10 +137,11 @@ test('fal.subscribe video submits to unified /v1/videos and auto-polls until com
   assert.deepEqual(calls[0].body, {
     model: 'seedance-2.5',
     prompt: 'Cinematic golden hour over cedar lake',
-    duration: 5,
-    resolution: '720p',
-    ratio: '16:9',
-    image_url: 'https://example.com/frame.png',
+    seconds: 5,
+    size: '720p',
+    images: ['https://example.com/frame.png'],
+    input_reference: 'https://example.com/frame.png',
+    metadata: { resolution: '720p', ratio: '16:9' },
   })
   assert.equal(calls[1].url, 'https://modelpop.dev/v1/videos/vid_123')
 })

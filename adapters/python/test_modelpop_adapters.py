@@ -2,7 +2,12 @@ import json
 import unittest
 from typing import Any, Dict, List, Optional, Tuple
 
-from modelpop_adapters import ModelPopClient, ModelPopError, resolve_model_id
+from modelpop_adapters import (
+    ModelPopClient,
+    ModelPopError,
+    build_unified_video_body,
+    resolve_model_id,
+)
 
 
 class ModelPopAdaptersTests(unittest.TestCase):
@@ -31,6 +36,81 @@ class ModelPopAdaptersTests(unittest.TestCase):
         self.assertEqual(resolve_model_id("gemini-3-pro-image-preview"), "nano-banana-pro")
         self.assertEqual(resolve_model_id("wan-video/wan-3.0:sha256"), "wan3.0-video")
         self.assertEqual(resolve_model_id("midjourney/v8.2"), "midjourney-imagine-v8.2")
+
+    def test_build_unified_video_body_all_four_plugins(self) -> None:
+        self.assertEqual(
+            build_unified_video_body(
+                "seedance-2.5",
+                prompt="Rain on neon street",
+                image_url="https://example.com/f.png",
+                duration="5s",
+                resolution="720P",
+                ratio="16:9",
+            ),
+            {
+                "model": "seedance-2.5",
+                "prompt": "Rain on neon street",
+                "seconds": 5,
+                "size": "720p",
+                "images": ["https://example.com/f.png"],
+                "input_reference": "https://example.com/f.png",
+                "metadata": {"resolution": "720p", "ratio": "16:9"},
+            },
+        )
+        self.assertEqual(
+            build_unified_video_body(
+                "wan3.0-video",
+                prompt="Ocean waves",
+                image_url="https://example.com/w.png",
+                duration=5,
+                resolution="720p",
+                ratio="16:9",
+            ),
+            {
+                "model": "wan3.0-video",
+                "prompt": "Ocean waves",
+                "duration": 5,
+                "resolution": "720P",
+                "ratio": "16:9",
+                "images": ["https://example.com/w.png"],
+            },
+        )
+        self.assertEqual(
+            build_unified_video_body(
+                "grok-imagine-video-1.5",
+                prompt="Sunset ridge",
+                image_url="https://example.com/g.png",
+                duration=5,
+                resolution="720P",
+                ratio="16:9",
+            ),
+            {
+                "model": "grok-imagine-video-1.5",
+                "prompt": "Sunset ridge",
+                "duration": 5,
+                "resolution": "720p",
+                "aspect_ratio": "16:9",
+                "input_reference": "https://example.com/g.png",
+            },
+        )
+        self.assertEqual(
+            build_unified_video_body(
+                "MiniMax-H3",
+                prompt="Studio headphones",
+                image_url="https://example.com/m.png",
+                duration=5,
+                resolution="768p",
+                ratio="16:9",
+            ),
+            {
+                "model": "MiniMax-H3",
+                "prompt": "Studio headphones",
+                "duration": 5,
+                "resolution": "768P",
+                "ratio": "16:9",
+                "input_reference": "https://example.com/m.png",
+            },
+        )
 
     def test_fal_subscribe_video_unified_polling(self) -> None:
         transport, calls = self._mock_transport(
@@ -63,10 +143,11 @@ class ModelPopAdaptersTests(unittest.TestCase):
             {
                 "model": "seedance-2.5",
                 "prompt": "Neon rain over Tokyo alley",
-                "duration": 5,
-                "resolution": "720p",
-                "ratio": "16:9",
-                "image_url": "https://example.com/start.png",
+                "seconds": 5,
+                "size": "720p",
+                "images": ["https://example.com/start.png"],
+                "input_reference": "https://example.com/start.png",
+                "metadata": {"resolution": "720p", "ratio": "16:9"},
             },
         )
         self.assertEqual(calls[1]["url"], "https://modelpop.dev/v1/videos/vid_99")
@@ -82,9 +163,10 @@ class ModelPopAdaptersTests(unittest.TestCase):
 
         vid_url = client.replicate_run(
             "xai/grok-imagine-video-1.5",
-            input={"prompt": "Golden sunset ridge", "duration": 5, "resolution": "720p"},
+            input={"prompt": "Golden sunset ridge", "duration": 5, "resolution": "720p", "aspect_ratio": "16:9"},
         )
         self.assertEqual(vid_url, "https://cdn.modelpop.dev/grok_1.mp4")
+        self.assertEqual(calls[0]["body"]["aspect_ratio"], "16:9")
 
         img_urls = client.replicate_run(
             "fal-ai/gpt-image-2.6",

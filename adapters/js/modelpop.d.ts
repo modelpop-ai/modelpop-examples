@@ -100,6 +100,17 @@ export declare class ModelPopError extends Error {
 
 export declare function resolveModelId(model: string): string
 export declare function isImageModel(model: string): boolean
+export declare function buildUnifiedVideoBody(
+  canonicalModel: string,
+  params: {
+    prompt: string
+    imageUrl?: string
+    duration?: number | string
+    resolution?: string
+    ratio?: string
+    extra?: Record<string, unknown>
+  }
+): Record<string, unknown>
 
 export declare function createModelPopClient(options?: ModelPopClientOptions): {
   generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult>

@@ -1,8 +1,11 @@
 """Zero-dependency ModelPop AI unified media client + 1-line drop-in adapters
 for `fal_client.subscribe(...)` and `replicate.run(...)`.
 
-Uses ModelPop AI's live model names and unified `/v1/videos` + `/v1/images/generations`
-endpoints (with automatic $0 refund on failed media tasks).
+Verified directly against ModelPop AI's live `openai_video` task plugins:
+- Seedance (`seedance-2.5*`, `seedance-2.0*`): `seconds`, `size`, `images[]`, `input_reference`, `metadata.{resolution,ratio}`
+- Wan (`wan3.0-video*`): `duration`, `resolution` (uppercase `720P`), `ratio`, `images[]`
+- Grok (`grok-imagine-video-1.5`): `duration`, `resolution` (lowercase `720p`), `aspect_ratio`, `input_reference`
+- MiniMax (`MiniMax-H3*`): `duration`, `resolution` (uppercase `768P`/`2K`/`4K`), `ratio`, `input_reference`
 
 Docs: https://modelpop.dev/docs/#/video
 Live pricing: https://modelpop.dev/pricing
@@ -21,8 +24,6 @@ from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 DEFAULT_BASE_URL = "https://modelpop.dev"
 
-# Common external model IDs (fal.ai, Replicate, vendor aliases) mapped to
-# ModelPop AI's live canonical model IDs.
 MODEL_ALIASES: Dict[str, str] = {
     # Seedance 2.5 / 2.0 (Video)
     "fal-ai/bytedance/seedance/v2.5/text-to-video": "seedance-2.5",
@@ -119,6 +120,19 @@ def is_image_model(model: str) -> bool:
     return any(p.search(canonical) for p in _IMAGE_PATTERNS)
 
 
+def _detect_video_family(canonical_model: str) -> str:
+    lower = canonical_model.lower()
+    if "seedance" in lower:
+        return "doubao"
+    if lower.startswith("wan"):
+        return "alibaba"
+    if "grok" in lower:
+        return "xai"
+    if "minimax" in lower or "hailuo" in lower:
+        return "hailuo"
+    return "generic"
+
+
 def _normalize_duration(value: Any) -> Optional[Union[int, float]]:
     if value is None or value == "":
         return None
@@ -130,6 +144,93 @@ def _normalize_duration(value: Any) -> Optional[Union[int, float]]:
         return int(num) if num.is_integer() else num
     except ValueError:
         return None
+
+
+def build_unified_video_body(
+    canonical_model: str,
+    *,
+    prompt: str,
+    image_url: Optional[str] = None,
+    duration: Optional[Union[int, float, str]] = None,
+    resolution: Optional[str] = None,
+    ratio: Optional[str] = None,
+    extra: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Build the exact `POST /v1/videos` JSON body accepted by each ModelPop video plugin."""
+    family = _detect_video_family(canonical_model)
+    norm_dur = _normalize_duration(duration)
+    clean_extra = dict(extra or {})
+
+    if family == "doubao":
+        res_lower = resolution.strip().lower() if resolution else None
+        existing_meta = dict(clean_extra.pop("metadata")) if isinstance(clean_extra.get("metadata"), dict) else {}
+        if res_lower and "resolution" not in existing_meta:
+            existing_meta["resolution"] = res_lower
+        if ratio and "ratio" not in existing_meta:
+            existing_meta["ratio"] = ratio
+        payload: Dict[str, Any] = {"model": canonical_model, "prompt": prompt}
+        if norm_dur is not None:
+            payload["seconds"] = norm_dur
+        if res_lower:
+            payload["size"] = res_lower
+        if image_url:
+            payload["images"] = [image_url]
+            payload["input_reference"] = image_url
+        if existing_meta:
+            payload["metadata"] = existing_meta
+        payload.update(clean_extra)
+        return payload
+
+    if family == "xai":
+        payload = {"model": canonical_model, "prompt": prompt}
+        if norm_dur is not None:
+            payload["duration"] = norm_dur
+        if resolution:
+            payload["resolution"] = resolution.strip().lower()
+        if ratio:
+            payload["aspect_ratio"] = ratio
+        if image_url:
+            payload["input_reference"] = image_url
+        payload.update(clean_extra)
+        return payload
+
+    if family == "hailuo":
+        payload = {"model": canonical_model, "prompt": prompt}
+        if norm_dur is not None:
+            payload["duration"] = norm_dur
+        if resolution:
+            payload["resolution"] = resolution.strip().upper()
+        if ratio:
+            payload["ratio"] = ratio
+        if image_url:
+            payload["input_reference"] = image_url
+        payload.update(clean_extra)
+        return payload
+
+    if family == "alibaba":
+        payload = {"model": canonical_model, "prompt": prompt}
+        if norm_dur is not None:
+            payload["duration"] = norm_dur
+        if resolution:
+            payload["resolution"] = resolution.strip().upper()
+        if ratio:
+            payload["ratio"] = ratio
+        if image_url:
+            payload["images"] = [image_url]
+        payload.update(clean_extra)
+        return payload
+
+    payload = {"model": canonical_model, "prompt": prompt}
+    if norm_dur is not None:
+        payload["seconds"] = norm_dur
+    if resolution:
+        payload["resolution"] = resolution
+    if ratio:
+        payload["ratio"] = ratio
+    if image_url:
+        payload["input_reference"] = image_url
+    payload.update(clean_extra)
+    return payload
 
 
 def _extract_video_url(payload: Dict[str, Any], base_url: str, task_id: str) -> str:
@@ -187,7 +288,7 @@ class ModelPopClient:
         return {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
-            "User-Agent": "modelpop-adapters-python/1.0",
+            "User-Agent": "modelpop-adapters-python/1.1",
         }
 
     def _request_json(self, method: str, path: str, body: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
@@ -221,18 +322,15 @@ class ModelPopClient:
         extra: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         canonical = resolve_model_id(model)
-        payload: Dict[str, Any] = {"model": canonical, "prompt": prompt}
-        norm_dur = _normalize_duration(duration)
-        if norm_dur is not None:
-            payload["duration"] = norm_dur
-        if resolution:
-            payload["resolution"] = resolution
-        if ratio:
-            payload["ratio"] = ratio
-        if image_url:
-            payload["image_url"] = image_url
-        if extra:
-            payload.update(extra)
+        payload = build_unified_video_body(
+            canonical,
+            prompt=prompt,
+            image_url=image_url,
+            duration=duration,
+            resolution=resolution,
+            ratio=ratio,
+            extra=extra,
+        )
 
         created = self._request_json("POST", "/v1/videos", payload)
         task_id = created.get("id") or created.get("task_id") or created.get("request_id")

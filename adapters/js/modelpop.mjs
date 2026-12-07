@@ -2,8 +2,11 @@
  * Zero-dependency ModelPop AI unified media client + 1-line drop-in adapters
  * for `@fal-ai/client` (`fal.subscribe`) and `replicate` (`replicate.run`).
  *
- * Uses ModelPop AI's live model names and unified `/v1/videos` + `/v1/images/generations`
- * endpoints (with automatic $0 refund on failed media tasks).
+ * Verified directly against ModelPop AI's live `openai_video` task plugins:
+ * - Seedance (`seedance-2.5*`, `seedance-2.0*`): `seconds`, `size`, `images[]`, `input_reference`, `metadata.{resolution,ratio}`
+ * - Wan (`wan3.0-video*`): `duration`, `resolution` (uppercase `720P`), `ratio`, `images[]`
+ * - Grok (`grok-imagine-video-1.5`): `duration`, `resolution` (lowercase `720p`), `aspect_ratio`, `input_reference`
+ * - MiniMax (`MiniMax-H3*`): `duration`, `resolution` (uppercase `768P`/`2K`/`4K`), `ratio`, `input_reference`
  *
  * Docs: https://modelpop.dev/docs/#/video
  * Live pricing: https://modelpop.dev/pricing
@@ -11,10 +14,6 @@
 
 export const DEFAULT_BASE_URL = 'https://modelpop.dev'
 
-/**
- * Common external model IDs (fal.ai, Replicate, vendor aliases) mapped to
- * ModelPop AI's live canonical model IDs.
- */
 export const MODEL_ALIASES = Object.freeze({
   // Seedance 2.5 / 2.0 (Video)
   'fal-ai/bytedance/seedance/v2.5/text-to-video': 'seedance-2.5',
@@ -91,7 +90,6 @@ export function resolveModelId(model) {
     throw new Error('ModelPop adapter: `model` must be a non-empty string')
   }
   const trimmed = model.trim()
-  // Strip Replicate version hash suffix (`owner/model:sha256`)
   const withoutHash = trimmed.includes(':') ? trimmed.split(':')[0] : trimmed
   return (
     MODEL_ALIASES[withoutHash] ??
@@ -105,11 +103,102 @@ export function isImageModel(model) {
   return IMAGE_MODEL_PATTERNS.some((re) => re.test(canonical))
 }
 
+function detectVideoFamily(canonicalModel) {
+  const lower = canonicalModel.toLowerCase()
+  if (lower.includes('seedance')) return 'doubao'
+  if (lower.startsWith('wan')) return 'alibaba'
+  if (lower.includes('grok')) return 'xai'
+  if (lower.includes('minimax') || lower.includes('hailuo')) return 'hailuo'
+  return 'generic'
+}
+
 function normalizeDuration(value) {
   if (value === undefined || value === null || value === '') return undefined
   if (typeof value === 'number' && Number.isFinite(value)) return value
   const parsed = Number.parseFloat(String(value).replace(/s$/i, ''))
   return Number.isFinite(parsed) ? parsed : undefined
+}
+
+/**
+ * Builds the exact `POST /v1/videos` JSON body accepted by each ModelPop video plugin
+ * so `resolution`, `ratio`/`aspect_ratio`, `seconds`/`duration`, and `imageUrl` are
+ * never silently dropped by upstream plugin decoders.
+ */
+export function buildUnifiedVideoBody(canonicalModel, { prompt, imageUrl, duration, resolution, ratio, extra = {} }) {
+  const family = detectVideoFamily(canonicalModel)
+  const normDuration = normalizeDuration(duration)
+  const cleanExtra = { ...extra }
+
+  if (family === 'doubao') {
+    const resLower = resolution ? String(resolution).trim().toLowerCase() : undefined
+    const existingMeta =
+      cleanExtra.metadata && typeof cleanExtra.metadata === 'object' && !Array.isArray(cleanExtra.metadata)
+        ? { ...cleanExtra.metadata }
+        : {}
+    delete cleanExtra.metadata
+    if (resLower && existingMeta.resolution === undefined) existingMeta.resolution = resLower
+    if (ratio && existingMeta.ratio === undefined) existingMeta.ratio = ratio
+
+    const body = {
+      model: canonicalModel,
+      prompt,
+      ...(normDuration !== undefined ? { seconds: normDuration } : {}),
+      ...(resLower ? { size: resLower } : {}),
+      ...(imageUrl ? { images: [imageUrl], input_reference: imageUrl } : {}),
+      ...(Object.keys(existingMeta).length > 0 ? { metadata: existingMeta } : {}),
+      ...cleanExtra,
+    }
+    return body
+  }
+
+  if (family === 'xai') {
+    const resLower = resolution ? String(resolution).trim().toLowerCase() : undefined
+    return {
+      model: canonicalModel,
+      prompt,
+      ...(normDuration !== undefined ? { duration: normDuration } : {}),
+      ...(resLower ? { resolution: resLower } : {}),
+      ...(ratio ? { aspect_ratio: ratio } : {}),
+      ...(imageUrl ? { input_reference: imageUrl } : {}),
+      ...cleanExtra,
+    }
+  }
+
+  if (family === 'hailuo') {
+    const resUpper = resolution ? String(resolution).trim().toUpperCase() : undefined
+    return {
+      model: canonicalModel,
+      prompt,
+      ...(normDuration !== undefined ? { duration: normDuration } : {}),
+      ...(resUpper ? { resolution: resUpper } : {}),
+      ...(ratio ? { ratio } : {}),
+      ...(imageUrl ? { input_reference: imageUrl } : {}),
+      ...cleanExtra,
+    }
+  }
+
+  if (family === 'alibaba') {
+    const resUpper = resolution ? String(resolution).trim().toUpperCase() : undefined
+    return {
+      model: canonicalModel,
+      prompt,
+      ...(normDuration !== undefined ? { duration: normDuration } : {}),
+      ...(resUpper ? { resolution: resUpper } : {}),
+      ...(ratio ? { ratio } : {}),
+      ...(imageUrl ? { images: [imageUrl] } : {}),
+      ...cleanExtra,
+    }
+  }
+
+  return {
+    model: canonicalModel,
+    prompt,
+    ...(normDuration !== undefined ? { seconds: normDuration } : {}),
+    ...(resolution ? { resolution } : {}),
+    ...(ratio ? { ratio } : {}),
+    ...(imageUrl ? { input_reference: imageUrl } : {}),
+    ...cleanExtra,
+  }
 }
 
 function extractVideoUrl(payload, baseUrl, taskId) {
@@ -177,11 +266,6 @@ export function createModelPopClient(options = {}) {
     return data
   }
 
-  /**
-   * Unified video generation via `POST /v1/videos` + `GET /v1/videos/{id}`.
-   * Works across `seedance-2.5`, `seedance-2.0`, `wan3.0-video`, `wan3.0-video-prime`,
-   * `grok-imagine-video-1.5`, `MiniMax-H3`, and `MiniMax-H3-Max` by swapping `model`.
-   */
   async function generateVideo(params) {
     const {
       model,
@@ -201,19 +285,14 @@ export function createModelPopClient(options = {}) {
     } = params
 
     const canonicalModel = resolveModelId(model)
-    const resolvedDuration = normalizeDuration(seconds ?? duration)
-    const resolvedImage = imageUrl ?? image_url
-    const resolvedRatio = ratio ?? aspectRatio ?? aspect_ratio
-
-    const body = {
-      model: canonicalModel,
+    const body = buildUnifiedVideoBody(canonicalModel, {
       prompt,
-      ...(resolvedDuration !== undefined ? { duration: resolvedDuration } : {}),
-      ...(resolution ? { resolution } : {}),
-      ...(resolvedRatio ? { ratio: resolvedRatio } : {}),
-      ...(resolvedImage ? { image_url: resolvedImage } : {}),
-      ...extra,
-    }
+      imageUrl: imageUrl ?? image_url,
+      duration: seconds ?? duration,
+      resolution,
+      ratio: ratio ?? aspectRatio ?? aspect_ratio,
+      extra,
+    })
 
     const created = await requestJson('/v1/videos', {
       method: 'POST',
@@ -270,11 +349,6 @@ export function createModelPopClient(options = {}) {
     }
   }
 
-  /**
-   * Unified image generation via `POST /v1/images/generations` (and async `/generations`
-   * for `midjourney-imagine`). Works across GPT Image 2.6/2.5, NanoBanana Pro/2.1,
-   * Seedream 5.5, and Midjourney V8.2 / V7 / Imagine.
-   */
   async function generateImage(params) {
     const {
       model,
@@ -370,9 +444,6 @@ export function createModelPopClient(options = {}) {
     }
   }
 
-  /**
-   * 1-line drop-in replacement for `@fal-ai/client`'s `fal.subscribe(endpointId, { input })`.
-   */
   const fal = {
     async subscribe(endpointId, opts = {}) {
       const input = opts.input ?? {}
@@ -392,9 +463,7 @@ export function createModelPopClient(options = {}) {
           extra: rest,
         })
         return {
-          data: {
-            images: out.images,
-          },
+          data: { images: out.images },
           requestId: out.id ?? out.raw?.created?.toString() ?? 'sync',
         }
       }
@@ -425,9 +494,6 @@ export function createModelPopClient(options = {}) {
     },
   }
 
-  /**
-   * 1-line drop-in replacement for `replicate`'s `replicate.run(modelRef, { input })`.
-   */
   const replicate = {
     async run(modelRef, opts = {}) {
       const input = opts.input ?? {}
@@ -469,6 +535,7 @@ export function createModelPopClient(options = {}) {
     fal,
     replicate,
     resolveModelId,
+    buildUnifiedVideoBody,
   }
 }
 
