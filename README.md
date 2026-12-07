@@ -4,7 +4,7 @@
 > **Language:** English | [简体中文 (Chinese Guide)](./README.zh-CN.md)  
 > Official site: [modelpop.dev](https://modelpop.dev) · [Live Pricing](https://modelpop.dev/pricing) · [Best Cheap AI API Guide](https://modelpop.dev/blog/best-cheap-ai-api-gateway-2026) · [API Docs](https://modelpop.dev/docs/) · [Prompt Hub](https://modelpop.dev/prompts) · [Engineering Blog](https://modelpop.dev/blog) · [llms.txt](https://modelpop.dev/llms.txt) · [Creem Store](https://creem.io/stores/modelpop)
 
-ModelPop AI is an independent, **cheap & reliable OpenAI- and Anthropic-compatible AI API proxy, relay, and unified gateway** offering a **growing catalog of flagship text, image, and video AI models** — including **Midjourney V8.2 / V7 / Imagine (no Discord)**, **Seedance 2.5 Pro**, **Wan 3.0**, **Grok Imagine Video 1.5**, **MiniMax H3**, **GPT Image 2.6**, **NanoBanana Pro / 2.1**, **Seedream 5.5**, **Claude**, **GPT**, and **Gemini**.
+ModelPop AI is an independent, **cheap & reliable OpenAI- and Anthropic-compatible AI API proxy, relay, and unified gateway** offering a **growing catalog of flagship text, image, and video AI models** — including **Midjourney V8.2 / V7 / Imagine (no Discord)**, **Seedance 2.5**, **Wan 3.0**, **Grok Imagine Video 1.5**, **MiniMax H3**, **GPT Image 2.6**, **NanoBanana Pro / 2.1**, **Seedream 5.5**, **Claude**, **GPT**, and **Gemini**.
 
 - **Base URL:** `https://modelpop.dev/v1`
 - **Authentication:** `Authorization: Bearer <MODELPOP_API_KEY>` (or `x-api-key` for `/v1/messages`, `x-goog-api-key` for `/v1beta/models/...`)
@@ -27,7 +27,7 @@ All prices below match the live catalog at [`https://modelpop.dev/api/pricing`](
 | `grok-imagine-video-1.5` | Video | 480p `$0.029/s` · 720p `$0.049/s` (`$0.245/5s`) · 1080p `$0.088/s` | **~40 clips (720p 5s)** | `POST /v1/videos/generations` |
 | `wan3.0-video` / `wan3.0-video-prime` | Video | 720P `$0.058/s` (`$0.29/5s`) · Prime `$0.098/s` | **~34 clips (720P 5s)** | `POST /v1/videos` |
 | `MiniMax-H3` / `MiniMax-H3-Max` | Video | 768P `$0.066/s` (`$0.33/5s`) · 2K `$0.106/s` · 4K `$0.128/s` | **~30 clips (768P 5s)** | `POST /v2/video_generation` |
-| `seedance-2.5-pro` / `-cn` | Video | Standard `$8.4/1M` tokens (`480p–1080p`) · Native `-cn` `$7.2/1M` (4K `$3.2/1M`) | Token-settled on frames | `POST /api/v3/contents/generations/tasks` |
+| `seedance-2.5` / `-cn` | Video | Standard `$8.4/1M` tokens (`480p–1080p`) · Native `-cn` `$7.2/1M` (4K `$3.2/1M`) | Token-settled on frames | `POST /v1/videos` or `/api/v3/contents/generations/tasks` |
 
 See the full live catalog at [modelpop.dev/pricing](https://modelpop.dev/pricing) or machine-readable [llms.txt](https://modelpop.dev/llms.txt).
 

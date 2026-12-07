@@ -1,4 +1,4 @@
-// Unified Midjourney Imagine model: $0.04 per 4-image grid (250 grids / 1,000 images per $10)
+// Unified Midjourney Imagine model: $0.045 per 4-image grid (222 grids / 888 images per $10)
 const model = process.env.MODELPOP_MJ_MODEL || "midjourney-imagine";
 
 const res = await fetch("https://modelpop.dev/v1/images/generations", {

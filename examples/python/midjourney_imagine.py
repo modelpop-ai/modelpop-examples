@@ -3,7 +3,7 @@ import requests
 
 API_KEY = os.environ["MODELPOP_API_KEY"]
 
-# Unified Midjourney Imagine model: $0.04 per 4-image grid (250 grids / 1,000 images per $10)
+# Unified Midjourney Imagine model: $0.045 per 4-image grid (222 grids / 888 images per $10)
 MODEL = os.environ.get("MODELPOP_MJ_MODEL", "midjourney-imagine")
 
 resp = requests.post(
