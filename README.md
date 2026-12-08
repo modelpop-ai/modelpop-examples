@@ -26,7 +26,7 @@ All prices below match the live catalog at [`https://modelpop.dev/api/pricing`](
 | `nano-banana-pro` / `nano-banana-2.1` | Image | Pro `$0.024–$0.0295/img` · 2.1 `$0.018–$0.022/img` | **416 (1K) / 338 (4K)** | `POST /v1/images/generations` |
 | `grok-imagine-video-1.5` | Video | 480p `$0.029/s` · 720p `$0.049/s` (`$0.245/5s`) · 1080p `$0.088/s` | **~40 clips (720p 5s)** | `POST /v1/videos/generations` |
 | `wan3.0-video` / `wan3.0-video-prime` | Video | 720P `$0.058/s` (`$0.29/5s`) · Prime `$0.098/s` | **~34 clips (720P 5s)** | `POST /v1/videos` |
-| `MiniMax-H3` / `MiniMax-H3-Max` | Video | H3: 768P `$0.066/s` · 1080P `$0.087/s` · 2K `$0.106/s` · H3-Max: `$0.076–$0.144/s` (`768P`–`4K`) | **~30 clips (768P 5s)** | `POST /v1/videos` or `/v2/video_generation` |
+| `MiniMax-H3` / `MiniMax-H3-Max` | Video | H3: 768P `$0.037/s` · 1080P `$0.049/s` · 2K `$0.061/s` (extra ref images free) · H3-Max: `$0.076–$0.144/s` (`768P`–`4K`) | **~54 clips (H3 768P 5s)** | `POST /v1/videos` or `/v2/video_generation` |
 | `seedance-2.5` / `-cn` | Video | Standard `$8.4/1M` tokens (`480p–1080p`) · Native `-cn` `$7.2/1M` (4K `$3.2/1M`) | Token-settled on frames | `POST /v1/videos` or `/api/v3/contents/generations/tasks` |
 
 See the full live catalog at [modelpop.dev/pricing](https://modelpop.dev/pricing) or machine-readable [llms.txt](https://modelpop.dev/llms.txt).
