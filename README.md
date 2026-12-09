@@ -4,12 +4,12 @@
 > **Language:** English | [简体中文 (Chinese Guide)](./README.zh-CN.md)  
 > Official site: [modelpop.dev](https://modelpop.dev) · [Live Pricing](https://modelpop.dev/pricing) · [Best Cheap AI API Guide](https://modelpop.dev/blog/best-cheap-ai-api-gateway-2026) · [API Docs](https://modelpop.dev/docs/) · [Prompt Hub](https://modelpop.dev/prompts) · [Engineering Blog](https://modelpop.dev/blog) · [llms.txt](https://modelpop.dev/llms.txt) · [Creem Store](https://creem.io/stores/modelpop)
 
-ModelPop AI is an independent, **cheap & reliable OpenAI- and Anthropic-compatible AI API proxy, relay, and unified gateway** offering a **growing catalog of flagship text, image, and video AI models** — including **Midjourney V8.2 / V7 / Imagine (no Discord)**, **Seedance 2.5**, **Wan 3.0**, **Grok Imagine Video 1.5**, **MiniMax H3**, **GPT Image 2.6**, **NanoBanana Pro / 2.1**, **Seedream 5.5**, **Claude**, **GPT**, and **Gemini**.
+ModelPop AI is an independent, **cheap & reliable OpenAI- and Anthropic-compatible AI API proxy, relay, and unified gateway** offering a **growing catalog of flagship text, image, and video AI models** — including **Alibaba HappyWan (Wan 4)**, **Midjourney V8.2 / V7 / Imagine (no Discord)**, **Seedance 2.5**, **Wan 3.0**, **Grok Imagine Video 1.5**, **MiniMax H3**, **GPT Image 2.6**, **NanoBanana Pro / 2.1**, **Seedream 5.5**, **Claude**, **GPT**, and **Gemini**.
 
 - **Base URL:** `https://modelpop.dev/v1`
 - **Authentication:** `Authorization: Bearer <MODELPOP_API_KEY>` (or `x-api-key` for `/v1/messages`, `x-goog-api-key` for `/v1beta/models/...`)
 - **Billing:** One-time prepaid USD credit packs (`$10`, `$20`, `$50`, `$100`, `$200`, `$500`; `1 USD = 500,000 credits`) via Creem (Merchant of Record). Zero monthly subscription.
-- **Reliability & Privacy:** Automatic `$0` refund on failed media generation jobs · Zero Data Retention (ZDR) · Mandatory automated content safety moderation ([AUP](https://modelpop.dev/aup)).
+- **Reliability & Privacy:** Automatic `$0` refund on failed media generation jobs (live ledger proof: [`/api/public/reliability`](https://modelpop.dev/api/public/reliability) · [90-Day Independent Status](https://modelpop-ai.github.io/status/)) · No gateway media archiving · Optional Enterprise ZDR + DPA · Mandatory automated content safety moderation ([AUP](https://modelpop.dev/aup)).
 
 ---
 
@@ -24,6 +24,7 @@ All prices below match the live catalog at [`https://modelpop.dev/api/pricing`](
 | `midjourney-imagine-v7` | Image | `$0.045/img` (1K, `--sref`/`--oref`/`--stop`) | **4 separate images/call** | `POST /v1/images/generations` (sync) |
 | `gpt-image-2.6-flare` / `sunburst` | Image | Flare `$0.009` (1K/2K), `$0.012` (4K) · Sunburst `$0.012–$0.016` | **~1,111 images (Flare)** | `POST /v1/images/generations` |
 | `nano-banana-pro` / `nano-banana-2.1` | Image | Pro `$0.024–$0.0295/img` · 2.1 `$0.018–$0.022/img` | **416 (1K) / 338 (4K)** | `POST /v1/images/generations` |
+| `happywan` (Alibaba Wan 4) | Video | 480P `$0.028/s` · 720P `$0.056/s` (`$0.28/5s`) · 1080P `$0.112/s` (44% off official; 2–45s, native audio `$0` extra, 50 ref imgs) | **~35 clips (720P 5s)** | `POST /v1/videos` |
 | `grok-imagine-video-1.5` | Video | 480p `$0.029/s` · 720p `$0.049/s` (`$0.245/5s`) · 1080p `$0.088/s` | **~40 clips (720p 5s)** | `POST /v1/videos/generations` |
 | `wan3.0-video` / `wan3.0-video-prime` | Video | 720P `$0.058/s` (`$0.29/5s`) · Prime `$0.098/s` | **~34 clips (720P 5s)** | `POST /v1/videos` |
 | `MiniMax-H3` / `MiniMax-H3-Max` | Video | H3: 768P `$0.037/s` · 1080P `$0.049/s` · 2K `$0.061/s` (extra ref images free) · H3-Max: `$0.076–$0.144/s` (`768P`–`4K`) | **~54 clips (H3 768P 5s)** | `POST /v1/videos` or `/v2/video_generation` |
