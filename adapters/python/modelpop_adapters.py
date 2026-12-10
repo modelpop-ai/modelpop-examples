@@ -74,7 +74,11 @@ MODEL_ALIASES: Dict[str, str] = {
     "openai/gpt-image-2.6": "gpt-image-2.6-sunburst",
     "fal-ai/gpt-image-2.6-flare": "gpt-image-2.6-flare",
     "fal-ai/gpt-image-2.5": "gpt-image-2.5-sunburst",
-    # NanoBanana Pro / 2.1 (Image)
+    # Google Nano Banana 3 / Pro / 2.1 (Image)
+    "google/nano-banana-3": "nano-banana-3",
+    "fal-ai/nano-banana-3": "nano-banana-3",
+    "wavespeedai/nano-banana-3": "nano-banana-3",
+    "gemini-nano-banana-3": "nano-banana-3",
     "fal-ai/nano-banana-pro": "nano-banana-pro",
     "google/nano-banana-pro": "nano-banana-pro",
     "gemini-3-pro-image-preview": "nano-banana-pro",

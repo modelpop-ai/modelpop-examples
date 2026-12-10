@@ -34,6 +34,9 @@ class ModelPopAdaptersTests(unittest.TestCase):
         self.assertEqual(resolve_model_id("seedance-2.5"), "seedance-2.5")
         self.assertEqual(resolve_model_id("fal-ai/wan/v3.0/text-to-video"), "wan3.0-video")
         self.assertEqual(resolve_model_id("gemini-3-pro-image-preview"), "nano-banana-pro")
+        self.assertEqual(resolve_model_id("google/nano-banana-3"), "nano-banana-3")
+        self.assertEqual(resolve_model_id("fal-ai/nano-banana-3"), "nano-banana-3")
+        self.assertEqual(resolve_model_id("wavespeedai/nano-banana-3"), "nano-banana-3")
         self.assertEqual(resolve_model_id("wan-video/wan-3.0:sha256"), "wan3.0-video")
         self.assertEqual(resolve_model_id("midjourney/v8.2"), "midjourney-imagine-v8.2")
 
