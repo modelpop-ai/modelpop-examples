@@ -2,7 +2,7 @@
 
 > **One API key, prepaid USD pay-as-you-go, $0 monthly subscription, $0 on failed image/video tasks.**  
 > **Language:** English | [简体中文 (Chinese Guide)](./README.zh-CN.md)  
-> Official site: [modelpop.dev](https://modelpop.dev) · [Live Pricing](https://modelpop.dev/pricing) · [Best Cheap AI API Guide](https://modelpop.dev/blog/best-cheap-ai-api-gateway-2026) · [API Docs](https://modelpop.dev/docs/) · [Prompt Hub](https://modelpop.dev/prompts) · [Engineering Blog](https://modelpop.dev/blog) · [llms.txt](https://modelpop.dev/llms.txt) · [Creem Store](https://creem.io/stores/modelpop)
+> Official site: [modelpop.dev](https://modelpop.dev) · [Live Pricing](https://modelpop.dev/pricing) · [HappyWan vs Seedance 2.5 Audit](https://modelpop.dev/blog/happywan-vs-seedance-2-5-video-api-pricing-comparison-2026) · [Best Cheap AI API Guide](https://modelpop.dev/blog/best-cheap-ai-api-gateway-2026) · [API Docs](https://modelpop.dev/docs/) · [Prompt Hub](https://modelpop.dev/prompts) · [Engineering Blog](https://modelpop.dev/blog) · [llms.txt](https://modelpop.dev/llms.txt) · [Creem Store](https://creem.io/stores/modelpop)
 
 ModelPop AI is an independent, **cheap & reliable OpenAI- and Anthropic-compatible AI API proxy, relay, and unified gateway** offering a **growing catalog of flagship text, image, and video AI models** — including **Alibaba HappyWan (Wan 4)**, **Midjourney V8.2 / V7 / Imagine (no Discord)**, **Seedance 2.5**, **Wan 3.0**, **Grok Imagine Video 1.5**, **MiniMax H3**, **GPT Image 2.6**, **NanoBanana Pro / 2.1**, **Seedream 5.5**, **Claude**, **GPT**, and **Gemini**.
 

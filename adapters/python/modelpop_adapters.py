@@ -40,6 +40,17 @@ MODEL_ALIASES: Dict[str, str] = {
     "seedance-2.0-pro": "seedance-2.0",
     "seedance-2.0-pro-cn": "seedance-2.0-cn",
     "doubao-seedance-2.0-fast": "seedance-2.0-fast",
+    # Alibaba HappyWan (Wan 4 / Black Falcon — Video, 2–45s, 70 multimodal refs)
+    "alibaba/happywan": "happywan",
+    "alibaba/happywan/text-to-video": "happywan",
+    "alibaba/happywan/image-to-video": "happywan",
+    "alibaba/happywan/reference-to-video": "happywan",
+    "fal-ai/happywan": "happywan",
+    "wavespeedai/happywan": "happywan",
+    "protoface/happywan": "happywan",
+    "wan-4": "happywan",
+    "wan4": "happywan",
+    "black-falcon": "happywan",
     # Wan 3.0 (Video)
     "fal-ai/wan/v3.0/text-to-video": "wan3.0-video",
     "fal-ai/wan/v3.0/image-to-video": "wan3.0-video",
@@ -122,6 +133,8 @@ def is_image_model(model: str) -> bool:
 
 def _detect_video_family(canonical_model: str) -> str:
     lower = canonical_model.lower()
+    if lower == "happywan":
+        return "happywan"
     if "seedance" in lower:
         return "doubao"
     if lower.startswith("wan"):
@@ -204,6 +217,19 @@ def build_unified_video_body(
             payload["ratio"] = ratio
         if image_url:
             payload["input_reference"] = image_url
+        payload.update(clean_extra)
+        return payload
+
+    if family == "happywan":
+        payload = {"model": canonical_model, "prompt": prompt}
+        if norm_dur is not None:
+            payload["duration"] = norm_dur
+        if resolution:
+            payload["resolution"] = resolution.strip().upper()
+        if ratio:
+            payload["ratio"] = ratio
+        if image_url:
+            payload["first_frame"] = image_url
         payload.update(clean_extra)
         return payload
 

@@ -31,6 +31,18 @@ export const MODEL_ALIASES = Object.freeze({
   'seedance-2.0-pro-cn': 'seedance-2.0-cn',
   'doubao-seedance-2.0-fast': 'seedance-2.0-fast',
 
+  // Alibaba HappyWan (Wan 4 / Black Falcon — Video, 2–45s, 70 multimodal refs)
+  'alibaba/happywan': 'happywan',
+  'alibaba/happywan/text-to-video': 'happywan',
+  'alibaba/happywan/image-to-video': 'happywan',
+  'alibaba/happywan/reference-to-video': 'happywan',
+  'fal-ai/happywan': 'happywan',
+  'wavespeedai/happywan': 'happywan',
+  'protoface/happywan': 'happywan',
+  'wan-4': 'happywan',
+  'wan4': 'happywan',
+  'black-falcon': 'happywan',
+
   // Wan 3.0 (Video)
   'fal-ai/wan/v3.0/text-to-video': 'wan3.0-video',
   'fal-ai/wan/v3.0/image-to-video': 'wan3.0-video',
@@ -105,6 +117,7 @@ export function isImageModel(model) {
 
 function detectVideoFamily(canonicalModel) {
   const lower = canonicalModel.toLowerCase()
+  if (lower === 'happywan') return 'happywan'
   if (lower.includes('seedance')) return 'doubao'
   if (lower.startsWith('wan')) return 'alibaba'
   if (lower.includes('grok')) return 'xai'
@@ -173,6 +186,19 @@ export function buildUnifiedVideoBody(canonicalModel, { prompt, imageUrl, durati
       ...(resUpper ? { resolution: resUpper } : {}),
       ...(ratio ? { ratio } : {}),
       ...(imageUrl ? { input_reference: imageUrl } : {}),
+      ...cleanExtra,
+    }
+  }
+
+  if (family === 'happywan') {
+    const resUpper = resolution ? String(resolution).trim().toUpperCase() : undefined
+    return {
+      model: canonicalModel,
+      prompt,
+      ...(normDuration !== undefined ? { duration: normDuration } : {}),
+      ...(resUpper ? { resolution: resUpper } : {}),
+      ...(ratio ? { ratio } : {}),
+      ...(imageUrl ? { first_frame: imageUrl } : {}),
       ...cleanExtra,
     }
   }
