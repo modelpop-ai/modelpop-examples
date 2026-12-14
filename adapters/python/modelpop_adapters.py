@@ -212,6 +212,9 @@ def build_unified_video_body(
         return payload
 
     if family == "hailuo":
+        existing_meta = dict(clean_extra.pop("metadata")) if isinstance(clean_extra.get("metadata"), dict) else {}
+        if ratio and "ratio" not in existing_meta:
+            existing_meta["ratio"] = ratio
         payload = {"model": canonical_model, "prompt": prompt}
         if norm_dur is not None:
             payload["duration"] = norm_dur
@@ -221,6 +224,8 @@ def build_unified_video_body(
             payload["ratio"] = ratio
         if image_url:
             payload["input_reference"] = image_url
+        if existing_meta:
+            payload["metadata"] = existing_meta
         payload.update(clean_extra)
         return payload
 

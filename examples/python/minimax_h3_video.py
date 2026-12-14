@@ -65,9 +65,9 @@ def generate_minimax_h3(
         poll.raise_for_status()
         body = poll.json()
         status = str(body.get("status", "")).lower()
-        if status in ("success", "succeeded", "completed"):
+        if status in ("success", "succeeded", "completed", "done"):
             return body
-        if status in ("fail", "failed", "error", "cancelled"):
+        if status in ("fail", "failed", "failure", "error", "cancelled", "expired"):
             raise RuntimeError(f"MiniMax-H3 task {task_id} failed (automatically refunded $0): {body}")
         time.sleep(poll_interval)
     raise TimeoutError(f"Timed out waiting for MiniMax-H3 task {task_id}")

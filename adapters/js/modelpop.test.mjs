@@ -106,6 +106,7 @@ test('buildUnifiedVideoBody emits exact backend-verified payloads for all 4 vide
       resolution: '768P',
       ratio: '16:9',
       input_reference: 'https://example.com/m.png',
+      metadata: { ratio: '16:9' },
     }
   )
 })

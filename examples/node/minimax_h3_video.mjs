@@ -47,11 +47,11 @@ while (Date.now() < deadline) {
   }
   const body = await pollRes.json();
   const status = String(body.status || "").toLowerCase();
-  if (["success", "succeeded", "completed"].includes(status)) {
+  if (["success", "succeeded", "completed", "done"].includes(status)) {
     console.log("Completed:", JSON.stringify(body, null, 2));
     break;
   }
-  if (["fail", "failed", "error", "cancelled"].includes(status)) {
+  if (["fail", "failed", "failure", "error", "cancelled", "expired"].includes(status)) {
     throw new Error(`MiniMax-H3 task ${taskId} failed (auto-refunded $0): ${JSON.stringify(body)}`);
   }
   await new Promise((r) => setTimeout(r, 6000));

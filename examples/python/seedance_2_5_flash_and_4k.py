@@ -50,9 +50,11 @@ def run_seedance(model: str, prompt: str, seconds: int = 5, resolution: str = "7
         poll.raise_for_status()
         data = poll.json()
         status = str(data.get("status", "")).lower()
-        if status in ("completed", "succeeded", "success"):
+        if status in ("completed", "succeeded", "success", "done"):
+            # Unified /v1/videos returns status metadata; fetch the MP4 via GET /v1/videos/{task_id}/content
+            data.setdefault("content_url", f"{BASE_URL}/v1/videos/{task_id}/content")
             return data
-        if status in ("failed", "error", "cancelled"):
+        if status in ("failed", "failure", "error", "cancelled", "expired"):
             raise RuntimeError(f"Seedance task {task_id} failed (automatically refunded $0): {data}")
         time.sleep(6)
     raise TimeoutError(f"Timed out waiting for Seedance task {task_id}")

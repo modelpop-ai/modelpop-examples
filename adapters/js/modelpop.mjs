@@ -183,6 +183,12 @@ export function buildUnifiedVideoBody(canonicalModel, { prompt, imageUrl, durati
 
   if (family === 'hailuo') {
     const resUpper = resolution ? String(resolution).trim().toUpperCase() : undefined
+    const existingMeta =
+      cleanExtra.metadata && typeof cleanExtra.metadata === 'object' && !Array.isArray(cleanExtra.metadata)
+        ? { ...cleanExtra.metadata }
+        : {}
+    delete cleanExtra.metadata
+    if (ratio && existingMeta.ratio === undefined) existingMeta.ratio = ratio
     return {
       model: canonicalModel,
       prompt,
@@ -190,6 +196,7 @@ export function buildUnifiedVideoBody(canonicalModel, { prompt, imageUrl, durati
       ...(resUpper ? { resolution: resUpper } : {}),
       ...(ratio ? { ratio } : {}),
       ...(imageUrl ? { input_reference: imageUrl } : {}),
+      ...(Object.keys(existingMeta).length > 0 ? { metadata: existingMeta } : {}),
       ...cleanExtra,
     }
   }

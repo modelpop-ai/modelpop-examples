@@ -112,6 +112,7 @@ class ModelPopAdaptersTests(unittest.TestCase):
                 "resolution": "768P",
                 "ratio": "16:9",
                 "input_reference": "https://example.com/m.png",
+                "metadata": {"ratio": "16:9"},
             },
         )
 
