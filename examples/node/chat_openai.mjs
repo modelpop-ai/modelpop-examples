@@ -6,7 +6,9 @@ const client = new OpenAI({
 });
 
 const resp = await client.chat.completions.create({
-  model: "gpt-6.2-astra",
+  model: "gpt-6.3-astra",
+  reasoning_effort: "medium",
+  max_completion_tokens: 512,
   messages: [
     { role: "user", content: "Explain unified AI API gateways in 2 sentences." },
   ],

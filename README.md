@@ -1,83 +1,113 @@
 # ModelPop AI — Unified AI API Examples
 
-> **One API key, prepaid USD pay-as-you-go, $0 monthly subscription, $0 on failed image/video tasks.**  
+> **One API key, prepaid USD pay-as-you-go from $5, $0 monthly subscription, 0% top-up fee, automatic $0 refunds on failed image/video jobs.**  
 > **Language:** English | [简体中文 (Chinese Guide)](./README.zh-CN.md)  
-> Official site: [modelpop.dev](https://modelpop.dev) · [Live Pricing](https://modelpop.dev/pricing) · [Nano Banana 3 Pricing Audit](https://modelpop.dev/blog/nano-banana-3-api-pricing-comparison-guide-2026) · [HappyWan vs Seedance 2.5 Audit](https://modelpop.dev/blog/happywan-vs-seedance-2-5-video-api-pricing-comparison-2026) · [Best Cheap AI API Guide](https://modelpop.dev/blog/best-cheap-ai-api-gateway-2026) · [API Docs](https://modelpop.dev/docs/) · [Prompt Hub](https://modelpop.dev/prompts) · [Engineering Blog](https://modelpop.dev/blog) · [llms.txt](https://modelpop.dev/llms.txt) · [Creem Store](https://creem.io/stores/modelpop)
+> Official site: [modelpop.dev](https://modelpop.dev) · [Live Pricing](https://modelpop.dev/pricing) · [GPT-6.3 Astra Pricing Guide](https://modelpop.dev/blog/gpt-6-3-astra-api-pricing-migration-guide-2026) · [Cheapest Video API 2026](https://modelpop.dev/blog/cheapest-ai-video-generation-api-2026) · [MiniMax-H3 Guide](https://modelpop.dev/blog/how-to-use-minimax-h3-api) · [GPT Image 2.6 Guide](https://modelpop.dev/blog/how-to-use-gpt-image-2-6-api) · [API Docs](https://modelpop.dev/docs/) · [llms.txt](https://modelpop.dev/llms.txt) · [Creem Store](https://www.creem.io/stores/modelpop)
 
-ModelPop AI is an independent, **cheap & reliable OpenAI- and Anthropic-compatible AI API proxy, relay, and unified gateway** offering a **growing catalog of flagship text, image, and video AI models** — including **Google Nano Banana 3**, **Alibaba HappyWan (Wan 4)**, **Midjourney V8.2 / V7 / Imagine (no Discord)**, **Seedance 2.5**, **Wan 3.0**, **Grok Imagine Video 1.5**, **MiniMax H3**, **GPT Image 2.6**, **NanoBanana Pro / 2.1**, **Seedream 5.5**, **Claude**, **GPT**, and **Gemini**.
+**ModelPop AI** is an independent, **pay-as-you-go OpenAI-, Anthropic-, and Gemini-compatible unified multimodal AI API gateway** offering curated frontier text, image, and video models behind a single USD wallet — including **GPT-6.3 Astra**, **Claude Opus/Sonnet 5.5**, **Gemini 4 Argon**, **DeepSeek V4**, **MiniMax-H3 / H3-Max**, **Seedance 2.5 (Flash, Standard & Native 4K CN)**, **GPT Image 2.6 (Flare & Sunburst)**, **Nano Banana Pro / 2.1 / 3**, **Alibaba HappyWan (Wan 4)**, **Wan 3.0**, **Grok Imagine Video 1.5**, and **Midjourney V8.2 / V7 / Imagine (no Discord)**.
 
-- **Base URL:** `https://modelpop.dev/v1`
+- **Base URL:** `https://modelpop.dev/v1` (Anthropic `/v1/messages`, Gemini `/v1beta/models/...`, MiniMax `/v2/video_generation`)
 - **Authentication:** `Authorization: Bearer <MODELPOP_API_KEY>` (or `x-api-key` for `/v1/messages`, `x-goog-api-key` for `/v1beta/models/...`)
-- **Billing:** One-time prepaid USD credit packs (`$10`, `$20`, `$50`, `$100`, `$200`, `$500`; `1 USD = 500,000 credits`) via Creem (Merchant of Record). Zero monthly subscription.
-- **Reliability & Privacy:** Automatic `$0` refund on failed media generation jobs (live ledger proof: [`/api/public/reliability`](https://modelpop.dev/api/public/reliability) · [90-Day Independent Status](https://modelpop-ai.github.io/status/)) · No gateway media archiving · Optional Enterprise ZDR + DPA · Mandatory automated content safety moderation ([AUP](https://modelpop.dev/aup)).
+- **Billing:** One-time prepaid USD credit packs starting from **`$5`** (`$5`, `$10`, `$20`, `$50`, `$100`, `$200`, `$500`; `1 USD = 500,000 credits`) via Creem (Merchant of Record). Zero monthly subscription, `0%` top-up fee, non-expiring credits.
+- **Reliability & Privacy:** Automatic `$0` refund on failed media generation jobs (live ledger proof: [`/api/public/reliability`](https://modelpop.dev/api/public/reliability) · [90-Day Independent Status](https://modelpop-ai.github.io/status/)) · No gateway media archiving or model training · Optional Enterprise ZDR routing & DPA · Mandatory automated content safety moderation ([AUP](https://modelpop.dev/aup)).
 
 ---
 
 ## Verified 2026 Unit-Cost Highlights
 
-All prices below match the live catalog at [`https://modelpop.dev/api/pricing`](https://modelpop.dev/api/pricing):
+All prices below match the live catalog at [`https://modelpop.dev/api/pricing`](https://modelpop.dev/api/pricing) (and daily open-source tracker at [modelpop-ai/benchmarks](https://github.com/modelpop-ai/benchmarks)):
 
-| Model | Modality | ModelPop Price (USD) | $10 Prepaid Output | Primary Endpoint |
+| Model | Modality | ModelPop Live Price (USD) | $10 Prepaid Yield | Primary Endpoint |
 | :--- | :--- | :--- | :--- | :--- |
-| `midjourney-imagine` | Image | `$0.045` / 4-image grid | **222 grids (888 images)** | `POST /generations` (async) |
-| `midjourney-imagine-v8.2` | Image | `$0.045/img` (1K) · `$0.056/img` (`--hd` 2K) | **4 separate HD images/call** | `POST /v1/images/generations` (sync) |
-| `midjourney-imagine-v7` | Image | `$0.045/img` (1K, `--sref`/`--oref`/`--stop`) | **4 separate images/call** | `POST /v1/images/generations` (sync) |
-| `gpt-image-2.6-flare` / `sunburst` | Image | Flare `$0.009` (1K/2K), `$0.012` (4K) · Sunburst `$0.012–$0.016` | **~1,111 images (Flare)** | `POST /v1/images/generations` |
-| `nano-banana-3` (Google Flagship) | Image | 1K/2K `$0.019/img` · 4K `$0.024/img` (43%–82% off Google/WaveSpeedAI/fal.ai; transparency, layer split, 14 refs, 15 ratios) | **~526 (1K/2K) / ~416 (4K)** | `POST /v1/images/generations` & `/edits` |
-| `nano-banana-pro` / `nano-banana-2.1` | Image | Pro `$0.024–$0.0295/img` · 2.1 `$0.018–$0.022/img` | **416 (1K) / 338 (4K)** | `POST /v1/images/generations` |
-| `happywan` (Alibaba Wan 4) | Video | 480P `$0.028/s` · 720P `$0.056/s` (`$0.28/5s`) · 1080P `$0.112/s` (44% off official; 2–45s, native audio `$0` extra, 50 ref imgs) | **~35 clips (720P 5s)** | `POST /v1/videos` |
-| `grok-imagine-video-1.5` | Video | 480p `$0.029/s` · 720p `$0.049/s` (`$0.245/5s`) · 1080p `$0.088/s` | **~40 clips (720p 5s)** | `POST /v1/videos/generations` |
-| `wan3.0-video` / `wan3.0-video-prime` | Video | 720P `$0.058/s` (`$0.29/5s`) · Prime `$0.098/s` | **~34 clips (720P 5s)** | `POST /v1/videos` |
-| `MiniMax-H3` / `MiniMax-H3-Max` | Video | H3: 768P `$0.037/s` · 1080P `$0.049/s` · 2K `$0.061/s` (extra ref images free) · H3-Max: `$0.076–$0.144/s` (`768P`–`4K`) | **~54 clips (H3 768P 5s)** | `POST /v1/videos` or `/v2/video_generation` |
-| `seedance-2.5` / `-cn` | Video | Standard `$8.4/1M` tokens (`480p–1080p`) · Native `-cn` `$7.2/1M` (4K `$3.2/1M`) | Token-settled on frames | `POST /v1/videos` or `/api/v3/contents/generations/tasks` |
+| `gpt-6.3-astra` | LLM | **`$1.80` in / `$9.00` out / `$0.09` cache** per 1M (`-77.5%` vs `$8/$40` official) | **~2.78M tokens** (3:1 blend) | `POST /v1/chat/completions` & `/v1/responses` |
+| `claude-opus-5-5` / `sonnet-5-5` | LLM | Opus `$1.25/$6.25` · Sonnet `$0.62/$3.10` per 1M (`-69%` vs official) | **~4.0M–8.1M tokens** (3:1) | `POST /v1/messages` & `/v1/chat/completions` |
+| `gemini-4-argon` / `deepseek-v4.1-flash` | LLM | Argon `$0.52/$2.60` (`-87%`) · DeepSeek Flash `$0.08/$0.32` per 1M | **~9.6M–71.4M tokens** (3:1) | `POST /v1/chat/completions` |
+| `MiniMax-H3` / `MiniMax-H3-Max` | Video | H3: 768P `$0.037/s` · 1080P `$0.049/s` · 2K `$0.061/s` (**up to 9 ref imgs free**) · H3-Max: `$0.076–$0.144/s` (`768P`–`4K`, first 5 free) | **~54 clips** (H3 768P 5s) | `POST /v2/video_generation` & `/v1/videos` |
+| `seedance-2.5-flash` | Video | `$5.50/1M` tokens (**`~$0.119/s` 720p**, `~$0.594/5s`; 480p/720p max, `-21.4%` vs BytePlus Flash) | **~16 clips** (5s 720p) | `POST /v1/videos` |
+| `seedance-2.5-cn` / `seedance-2.5` | Video | CN: 720p **`~$0.156/s`** (`$7.2/1M`) · **Native 4K `~$0.62/s`** (`3840x2160` H.264, `$3.2/1M`) · Std: 720p **`~$0.181/s`** (`$8.4/1M`) | **~12 clips** (5s 720p) / **~3** (5s 4K) | `POST /v1/videos` |
+| `grok-imagine-video-1.5` / `wan3.0-video` | Video | Grok 1.5: 480p `$0.029/s` · 720p `$0.049/s` (`$0.245/5s`) · Wan 3.0: 720P `$0.058/s` (`$0.29/5s`) | **~34–40 clips** (5s 720p) | `POST /v1/videos/generations` & `/v1/videos` |
+| `happywan` (Alibaba Wan 4) | Video | 480P `$0.028/s` · 720P `$0.056/s` (`$0.28/5s`) · 1080P `$0.112/s` (2–45s, native audio `$0` extra, up to 70 ref assets) | **~35 clips** (5s 720P) | `POST /v1/videos` |
+| `gpt-image-2.6-flare` / `sunburst` | Image | Flare **`$0.009`** (1K/2K), **`$0.012`** (4K) · Sunburst **`$0.012`** (1K/2K), **`$0.016`** (4K) (`77%–92%` off) | **~1,111 images** (Flare) | `POST /v1/images/generations` |
+| `nano-banana-2.1` / `nano-banana-pro` | Image | 2.1: **`$0.018`** (1K/2K), **`$0.022`** (4K) · Pro: **`$0.024`** (1K), **`$0.027`** (2K), **`$0.0295`** (4K) | **~416–555 images** (1K/2K) | `POST /v1/images/generations` |
+| `nano-banana-3` | Image | 1K/2K `$0.019/img` · 4K `$0.024/img` (43%–82% off Google/WaveSpeedAI/fal.ai; transparency, 14 refs) | **~526 (1K/2K) / ~416 (4K)** | `POST /v1/images/generations` & `/edits` |
+| `midjourney-imagine` | Image | `$0.045` flat / 4-image async grid (No Discord) | **222 grids (888 images)** | `POST /generations` (async) |
+| `midjourney-imagine-v8.2` / `v7` | Image | Sync 4-image calls: 1K `$0.045/img × 4` (**`$0.18/call`**) · V8.2 `--hd` 2K `$0.056/img × 4` (**`$0.224/call`**); V7 does **not** support `--hd`/`--cref`/`--stop` (HTTP 400, `$0`) | **55 calls (220 images)** | `POST /v1/images/generations` (sync) |
 
 See the full live catalog at [modelpop.dev/pricing](https://modelpop.dev/pricing) or machine-readable [llms.txt](https://modelpop.dev/llms.txt).
 
 ---
 
-## Quickstart
+## Quickstart & Flagship Pain-Point Recipes
 
-1. Sign up and create an API key at [modelpop.dev](https://modelpop.dev).
+1. Sign up and create an API key at [modelpop.dev](https://modelpop.dev) (starts from `$5` prepaid, `$0/mo`).
 2. Export your key:
 
 ```bash
 export MODELPOP_API_KEY="sk-your-key-here"
 ```
 
-### 1. Midjourney API Without Discord (`midjourney-imagine` — cURL)
+### 1. GPT-6.3 Astra API Pricing & Drop-In Migration (`gpt-6.3-astra` — Save 77.5%, Avoid 272k Cliff)
 
-```bash
-curl --fail-with-body --max-time 600 https://modelpop.dev/v1/images/generations \
-  -H "Authorization: Bearer $MODELPOP_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "midjourney-imagine",
-    "prompt": "Minimalist Scandinavian architectural studio bathed in golden morning light, warm oak furniture, linen textures, 35mm editorial photography --ar 16:9 --stylize 250",
-    "n": 1
-  }'
-```
-
-*(Note: Pooled Midjourney renders typically take 3–9 minutes, so set HTTP client timeouts to ≥ 600s, keep `"n": 1`, and download returned URLs promptly—links expire in ~24h or pass `"response_format": "b64_json"`. Full guide: [Midjourney API Without Discord (2026)](https://modelpop.dev/blog/midjourney-api-without-discord-pricing-2026))*
-
-### 2. Chat Completions (OpenAI SDK — Python)
+Run `gpt-6.3-astra` at **`$1.80` input / `$9.00` output / `$0.09` cached read per 1M** (`77.5%` below OpenAI's `$8/$40`, avoiding OpenRouter's `+5.5%` credit fee and official `>272k` `$16/$60` cliff). Use one of the 5 valid `reasoning_effort` values (`low`, `medium`, `high`, `xhigh`, `max`) and stream long coding outputs:
 
 ```python
 import os
 from openai import OpenAI
 
-client = OpenAI(
-    api_key=os.environ["MODELPOP_API_KEY"],
-    base_url="https://modelpop.dev/v1",
-)
+client = OpenAI(api_key=os.environ["MODELPOP_API_KEY"], base_url="https://modelpop.dev/v1")
 
 resp = client.chat.completions.create(
-    model="gpt-6.2-astra",
+    model="gpt-6.3-astra",
+    reasoning_effort="medium",
+    max_completion_tokens=1024,
     messages=[{"role": "user", "content": "Explain unified AI API gateways in 2 sentences."}],
 )
 print(resp.choices[0].message.content)
 ```
 
-### 3. Image Generation (`gpt-image-2.6-flare` — cURL)
+*(Runnable streaming + cost-tracker script: [`examples/python/gpt_6_3_astra_migration.py`](./examples/python/gpt_6_3_astra_migration.py) · Full migration & HTTP 400 breaking-change guide: [GPT-6.3 Astra API Pricing & Migration Guide (2026)](https://modelpop.dev/blog/gpt-6-3-astra-api-pricing-migration-guide-2026) · [Live Pricing](https://modelpop.dev/pricing/gpt-6.3-astra))*
+
+### 2. MiniMax-H3 Video API (`$0.037–$0.061/s`, Up to 9 Free Reference Images)
+
+Predictable per-second video billing (`768P $0.037/s`, `1080P $0.049/s`, `2K $0.061/s`) with **all up to 9 reference images billed at `$0` extra** and automatic `$0` failure refunds (need native 4K? Switch `model` to `MiniMax-H3-Max`):
+
+```bash
+curl -X POST https://modelpop.dev/v2/video_generation \
+  -H "Authorization: Bearer $MODELPOP_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "MiniMax-H3",
+    "content": [{"type": "text", "text": "Wide tracking shot of a sailboat cutting through calm indigo water at sunset, natural lens flare"}],
+    "resolution": "1080P",
+    "duration": 6,
+    "ratio": "16:9"
+  }'
+# Poll: GET https://modelpop.dev/v2/query/video_generation/<TASK_ID>
+```
+
+*(Runnable async polling scripts: [`examples/python/minimax_h3_video.py`](./examples/python/minimax_h3_video.py) · [`examples/node/minimax_h3_video.mjs`](./examples/node/minimax_h3_video.mjs) · Full guide: [MiniMax-H3 Video API Guide](https://modelpop.dev/blog/how-to-use-minimax-h3-api) · [Live Pricing](https://modelpop.dev/pricing/MiniMax-H3))*
+
+### 3. Nano Banana Pro & Nano Banana 2.1 Image API (`$0.018–$0.0295`, Native 1K/2K/4K)
+
+Generate native 1K, 2K, or 4K images over standard `POST /v1/images/generations` — `nano-banana-2.1` (`$0.018` 1K/2K · `$0.022` 4K) for high-throughput assets and `nano-banana-pro` (`$0.024` 1K · `$0.027` 2K · `$0.0295` 4K) for hero quality:
+
+```bash
+curl https://modelpop.dev/v1/images/generations \
+  -H "Authorization: Bearer $MODELPOP_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "nano-banana-pro",
+    "prompt": "Architectural exterior of a minimalist cedar and glass cabin overlooking a misty fjord at dawn, 35mm medium format",
+    "resolution": "4K",
+    "n": 1
+  }'
+```
+
+*(Runnable script: [`examples/python/nano_banana_pro_and_2_1.py`](./examples/python/nano_banana_pro_and_2_1.py) · Live pricing: [Nano Banana Pro](https://modelpop.dev/pricing/nano-banana-pro) · [Nano Banana 2.1](https://modelpop.dev/pricing/nano-banana-2.1) · [Nano Banana Pricing Audit](https://modelpop.dev/blog/nano-banana-3-api-pricing-comparison-guide-2026))*
+
+### 4. GPT Image 2.6 Cheap Batch API (`gpt-image-2.6-flare` `$0.009` & `sunburst` `$0.012`)
+
+Save **77%–92%** on high-volume 1K/2K/4K image generation (`Flare`: `$0.009` 1K/2K · `$0.012` 4K; `Sunburst`: `$0.012` 1K/2K · `$0.016` 4K) using standard OpenAI image syntax:
 
 ```bash
 curl https://modelpop.dev/v1/images/generations \
@@ -86,24 +116,47 @@ curl https://modelpop.dev/v1/images/generations \
   -d '{
     "model": "gpt-image-2.6-flare",
     "prompt": "Minimalist studio product photography of a matte cobalt ceramic coffee mug on warm limestone, soft morning light",
-    "size": "1024x1024",
+    "resolution": "2K",
     "n": 1
   }'
 ```
 
-### 4. Video Generation (`grok-imagine-video-1.5` — cURL)
+*(Runnable batch scripts: [`examples/python/gpt_image_2_6_batch.py`](./examples/python/gpt_image_2_6_batch.py) · [`examples/node/gpt_image_2_6_batch.mjs`](./examples/node/gpt_image_2_6_batch.mjs) · Full guide: [GPT Image 2.6 API Guide](https://modelpop.dev/blog/how-to-use-gpt-image-2-6-api) · [Live Pricing](https://modelpop.dev/pricing/gpt-image-2.6-flare))*
+
+### 5. Seedance 2.5 Flash (`~$0.119/s`) & Self-Serve Native 4K (`~$0.62/s`) Video API
+
+Iterate motion cheaply on `seedance-2.5-flash` (`~$0.119/s` at 720p, `~$0.594/5s`) and render final hero masters on `seedance-2.5-cn` (`~$0.156/s` at 720p, or self-serve verified native `3840x2160` H.264 4K at `~$0.62/s` — no enterprise sales form required), with automatic `$0` refunds on moderation-blocked or failed runs:
 
 ```bash
-curl https://modelpop.dev/v1/videos/generations \
+curl -X POST https://modelpop.dev/v1/videos \
   -H "Authorization: Bearer $MODELPOP_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "grok-imagine-video-1.5",
-    "prompt": "Slow dolly-in shot of golden hour mist drifting over a quiet cedar forest lake, cinematic 24fps",
-    "duration": 5,
-    "resolution": "720p"
+    "model": "seedance-2.5-flash",
+    "prompt": "Commercial macro tracking shot of espresso crema pouring into a crystal glass, warm rim light, 24fps",
+    "seconds": "5",
+    "metadata": {"resolution": "720p", "ratio": "16:9"}
+  }'
+# Poll: GET https://modelpop.dev/v1/videos/<TASK_ID> (switch model to "seedance-2.5-cn" & resolution "4k" for native 4K)
+```
+
+*(Runnable two-stage Flash → Native 4K pipeline: [`examples/python/seedance_2_5_flash_and_4k.py`](./examples/python/seedance_2_5_flash_and_4k.py) · Full benchmarks: [Cheapest AI Video Generation API (2026)](https://modelpop.dev/blog/cheapest-ai-video-generation-api-2026) · [Seedance 2.5 Global vs CN Docs](https://modelpop.dev/docs/compare/seedance-2-5-international-vs-cn.html))*
+
+### 6. Midjourney API Without Discord (`midjourney-imagine` & V8.2 / V7 Sync REST)
+
+Call Midjourney directly over REST without Discord bots or monthly seats:
+
+```bash
+curl --fail-with-body --max-time 300 https://modelpop.dev/v1/images/generations \
+  -H "Authorization: Bearer $MODELPOP_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "midjourney-imagine-v8.2",
+    "prompt": "Minimalist Scandinavian architectural studio bathed in golden morning light, warm oak furniture, linen textures, 35mm editorial photography --ar 16:9 --stylize 250"
   }'
 ```
+
+*(Note: Sync `midjourney-imagine-v8.2` returns 4 separate images per call at `$0.18/call` 1K or `$0.224/call` `--hd` 2K; `midjourney-imagine-v7` is 1K only and rejects `--hd`, `--cref`, and `--stop` with HTTP 400 at `$0` charge; async `midjourney-imagine` bills `$0.045` flat per 4-image grid. Full guides: [Midjourney V8.2 vs V7 REST API Without Discord (2026)](https://modelpop.dev/blog/midjourney-v8-2-vs-v7-rest-api-without-discord-2026) · [Midjourney Async REST Guide](https://modelpop.dev/blog/midjourney-api-without-discord-pricing-2026))*
 
 ---
 
@@ -111,56 +164,63 @@ curl https://modelpop.dev/v1/videos/generations \
 
 ```text
 adapters/
-├── README.md                        # 1-line fal.subscribe() & replicate.run() migration guide
+├── README.md                              # 1-line fal.subscribe() & replicate.run() migration guide
 ├── js/
-│   ├── modelpop.mjs                 # Zero-dependency JS/TS unified /v1/videos + fal/Replicate shims
-│   ├── modelpop.d.ts                # Full TypeScript definitions
-│   └── modelpop.test.mjs            # Automated Node.js unit tests
+│   ├── modelpop.mjs                       # Zero-dependency JS/TS unified /v1/videos + fal/Replicate shims
+│   ├── modelpop.d.ts                      # Full TypeScript definitions
+│   └── modelpop.test.mjs                  # Automated Node.js unit tests
 └── python/
-    ├── modelpop_adapters.py         # Zero-dependency Python unified /v1/videos + fal_client/replicate shims
-    └── test_modelpop_adapters.py    # Automated Python unittest suite
+    ├── modelpop_adapters.py               # Zero-dependency Python unified /v1/videos + fal_client/replicate shims
+    └── test_modelpop_adapters.py          # Automated Python unittest suite
 examples/
 ├── curl/
-│   └── quickstart.sh            # Chat, GPT Image, Midjourney & video cURL examples
+│   └── quickstart.sh                      # GPT-6.3 Astra, GPT Image 2.6, Midjourney & video cURL examples
 ├── python/
 │   ├── requirements.txt
-│   ├── chat_openai.py           # OpenAI Python SDK against ModelPop
-│   ├── image_generation.py      # gpt-image-2.6-flare / nano-banana-pro
-│   ├── midjourney_imagine.py    # midjourney-imagine 4-image grids (no Discord)
-│   └── video_generation.py      # grok-imagine-video-1.5 / wan3.0-video
-└── node/
-    ├── package.json
-    ├── chat_openai.mjs          # OpenAI Node SDK against ModelPop
-    ├── image_generation.mjs     # Image generation via fetch
-    ├── midjourney_imagine.mjs   # Midjourney 4-image grid via fetch (no Discord)
-    └── video_generation.mjs     # Async video generation via fetch
-└── integrations/
-    ├── claude-code-cursor-dify.md  # Claude Code, Cursor, Cline, Dify, Open WebUI & LobeChat
-    ├── langchain_chat.py           # LangChain ChatOpenAI drop-in example
-    └── vercel_ai_sdk.ts            # Vercel AI SDK (@ai-sdk/openai) example
-└── benchmark/
-    └── verify_latency_and_parity.py # Independent latency, success-rate & JSON parity verifier
-└── patterns/
-    └── fallback_and_retry.py        # Automatic model switching (Claude -> GPT -> DeepSeek) + retry
-└── tools/
-    └── cost_calculator.py           # Live /api/pricing CLI cost & formula inspector
+│   ├── gpt_6_3_astra_migration.py         # GPT-6.3 Astra ($1.80/$9.00, -77.5%) streaming + cost tracker
+│   ├── minimax_h3_video.py                # MiniMax-H3 ($0.037-$0.061/s, 9 free ref imgs) async polling
+│   ├── nano_banana_pro_and_2_1.py         # Nano Banana Pro ($0.024) & 2.1 ($0.018) native 1K/2K/4K
+│   ├── gpt_image_2_6_batch.py             # GPT Image 2.6 Flare ($0.009) & Sunburst ($0.012) batch runner
+│   ├── seedance_2_5_flash_and_4k.py       # Seedance 2.5 Flash (~$0.119/s) -> Native 4K CN (~$0.62/s) pipeline
+│   ├── happywan_vs_seedance_router.py     # HappyWan (Wan 4) + Seedance 2.5 hybrid production video router
+│   ├── nano_banana_3_edit_and_4k.py       # Nano Banana 3 2K/4K 14-ref edit script
+│   ├── chat_openai.py                     # OpenAI Python SDK quickstart (gpt-6.3-astra)
+│   ├── image_generation.py                # gpt-image-2.6-flare minimal request
+│   ├── midjourney_imagine.py              # midjourney-imagine 4-image grids (no Discord)
+│   └── video_generation.py                # grok-imagine-video-1.5 / wan3.0-video
+├── node/
+│   ├── package.json
+│   ├── chat_openai.mjs                    # OpenAI Node SDK quickstart (gpt-6.3-astra)
+│   ├── minimax_h3_video.mjs               # Zero-dependency MiniMax-H3 async video polling (Node 20+)
+│   ├── gpt_image_2_6_batch.mjs            # Zero-dependency GPT Image 2.6 batch runner (Node 20+)
+│   ├── image_generation.mjs               # Image generation via fetch
+│   ├── midjourney_imagine.mjs             # Midjourney 4-image grid via fetch (no Discord)
+│   └── video_generation.mjs               # Async video generation via fetch
+├── integrations/
+│   ├── claude-code-cursor-dify.md         # Claude Code, Cursor, Cline, Dify, Open WebUI & LobeChat
+│   ├── langchain_chat.py                  # LangChain ChatOpenAI drop-in example (gpt-6.3-astra)
+│   └── vercel_ai_sdk.ts                   # Vercel AI SDK (@ai-sdk/openai) example (gpt-6.3-astra)
+├── benchmark/
+│   └── verify_latency_and_parity.py       # Independent latency, success-rate & JSON parity verifier
+├── patterns/
+│   └── fallback_and_retry.py              # Automatic model switching (Claude -> GPT -> DeepSeek) + retry
+├── tools/
+│   └── cost_calculator.py                 # Live /api/pricing CLI cost & formula inspector
 └── n8n/
-    ├── README.md                    # 60-second n8n setup guide
-    └── faceless-ai-video-pipeline.json # Importable n8n keyframe -> video workflow
+    ├── README.md                          # 60-second n8n setup guide
+    └── faceless-ai-video-pipeline.json    # Importable n8n keyframe -> video workflow
 ```
 
 ## Links & Contact
 
 - **Website:** [https://modelpop.dev](https://modelpop.dev)
-- **Official MCP Server (Claude Code / Cursor / Claude Desktop):** [modelpop-ai/modelpop-mcp-server](https://github.com/modelpop-ai/modelpop-mcp-server) · [Glama Verified](https://glama.ai/mcp/servers/modelpop-ai/modelpop-mcp-server)
-- **Best Cheap AI API Gateway Guide (2026):** [English](https://modelpop.dev/blog/best-cheap-ai-api-gateway-2026) · [简体中文](https://modelpop.dev/zh-CN/blog/best-cheap-ai-api-gateway-2026)
-- **Live Pricing & Model Catalog:** [https://modelpop.dev/pricing](https://modelpop.dev/pricing)
-- **Prompt Hub (Verified Demos & API Recipes):** [https://modelpop.dev/prompts](https://modelpop.dev/prompts)
-- **Engineering Blog & Benchmarks:** [https://modelpop.dev/blog](https://modelpop.dev/blog)
-- **Documentation & OpenAPI Spec:** [https://modelpop.dev/docs/](https://modelpop.dev/docs/) · [openapi.json](https://modelpop.dev/docs/openapi.json)
-- **LLM-Readable Docs:** [llms.txt](https://modelpop.dev/llms.txt) · [llms-full.txt](https://modelpop.dev/llms-full.txt)
-- **Community & Profiles:** [AlternativeTo](https://alternativeto.net/software/modelpop-ai/about/) · [SaaSHub](https://www.saashub.com/modelpop-ai-alternatives) · [Medium](https://medium.com/@modelpopdev) · [Hashnode](https://modelpopai.hashnode.dev) · [Dev.to](https://dev.to/modelpopai)
-- **Prepaid Credit Packs (Creem):** [https://creem.io/stores/modelpop](https://creem.io/stores/modelpop)
+- **Daily Open-Source Pricing Tracker:** [modelpop-ai/benchmarks](https://github.com/modelpop-ai/benchmarks) · [Hugging Face Space](https://huggingface.co/spaces/modelpop-ai/multimodal-ai-api-pricing-2026) · [Hugging Face Dataset](https://huggingface.co/datasets/modelpop-ai/multimodal-ai-api-pricing-2026)
+- **Official MCP Server (Claude Code / Cursor / Claude Desktop):** [modelpop-ai/modelpop-mcp-server](https://github.com/modelpop-ai/modelpop-mcp-server) · [Glama Verified](https://glama.ai/mcp/servers/modelpop-ai/modelpop-mcp-server) · Remote HTTP `https://modelpop.dev/mcp`
+- **Audited Comparison Guides:** [ModelPop vs fal.ai](https://modelpop.dev/blog/modelpop-vs-fal-ai-video-image-api-2026) · [ModelPop vs Kie.ai / PiAPI / AIMLAPI](https://modelpop.dev/blog/modelpop-vs-kie-ai-piapi-aimlapi-2026) · [Avoid Monthly Credit Subscriptions](https://modelpop.dev/blog/why-ai-video-saas-should-avoid-monthly-credit-subscriptions-2026) · [Best Cheap AI API Gateway (2026)](https://modelpop.dev/blog/best-cheap-ai-api-gateway-2026)
+- **Live Pricing & Model Catalog:** [https://modelpop.dev/pricing](https://modelpop.dev/pricing) · [Interactive Calculator](https://modelpop.dev/calculator)
+- **Documentation & OpenAPI Spec:** [https://modelpop.dev/docs/](https://modelpop.dev/docs/) · [openapi.json](https://modelpop.dev/docs/openapi.json) · [llms.txt](https://modelpop.dev/llms.txt)
+- **Community & Profiles:** [AlternativeTo](https://alternativeto.net/software/modelpop-ai/about/) · [SaaSHub](https://www.saashub.com/modelpop-ai-alternatives) · [Medium](https://medium.com/@modelpopdev) · [Hashnode](https://modelpopai.hashnode.dev)
+- **Prepaid Credit Packs (Creem):** [https://www.creem.io/stores/modelpop](https://www.creem.io/stores/modelpop)
 - **Technical & Billing Support:** `support@modelpop.dev`
 - **Enterprise & Partnerships:** `hi@modelpop.dev`
 

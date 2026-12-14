@@ -1,17 +1,17 @@
 # ModelPop AI — 统一多模态 AI API 接入示例（便宜好用的 AI API 中转站与聚合网关）
 
-> **一把 API Key · 零月费 · 零平台抽成 · $10 起一次性预付永不过期 · 生图/生视频失败自动全额退费 ($0)。**  
+> **一把 API Key · 零月费 · 零平台抽成 · $5 起一次性预付永不过期 · 生图/生视频失败自动全额退费 ($0)。**  
 > **语言:** [English](./README.md) | 简体中文  
 > 官网：[modelpop.dev/zh-CN](https://modelpop.dev/zh-CN/) · [实时价格目录](https://modelpop.dev/zh-CN/pricing) · [好用便宜 AI API 网站对比指南](https://modelpop.dev/zh-CN/blog/best-cheap-ai-api-gateway-2026) · [中文文档](https://modelpop.dev/docs/zh/) · [提示词库](https://modelpop.dev/zh-CN/prompts) · [中文 llms.txt](https://modelpop.dev/llms-zh-CN.txt)
 
 **ModelPop AI** 是一个面向全球与中文开发者的独立多模态 AI API 聚合网关，完全兼容 OpenAI (`/v1`)、Anthropic (`/v1/messages`) 与 Gemini 协议。只需一个账号与一把 Key，即可统一调用持续扩充的旗舰文本、图像与视频模型：
 
-- **旗舰文本与编程模型**：Claude 5.5 / 5、GPT-6.2 / 6.1、Gemini 4、DeepSeek V4、Grok 4.7 —— 可直接作为 **Claude Code / Cursor / Cline / Codex / Dify / NextChat** 的稳定省钱中转。
+- **旗舰文本与编程模型**：`gpt-6.3-astra`（`$1.80/$9.00/$0.09` per 1M，比官价低 77.5%）、Claude Opus/Sonnet 5.5、Gemini 4 Argon、DeepSeek V4、Grok 4.7 —— 可直接作为 **Claude Code / Cursor / Cline / Codex / Dify / NextChat** 的稳定省钱中转。
 - **免 Discord Midjourney REST API（全系 3 款模型）**：
-  - `midjourney-imagine`（异步四宫格）：固定 **$0.045 / 组四宫格**（4 张图，`$10` 可生成 222 组共 888 张图，约比官方额外 Fast GPU 低 32.5%）；
-  - `midjourney-imagine-v8.2`（同步旗舰 V8.2）：单次直出 4 张独立高清图，**$0.045/张**（1K）或 **`--hd` 原生 2K $0.056/张**，支持单图参考与 `--sref`；
-  - `midjourney-imagine-v7`（同步经典 V7）：单次直出 4 张独立图，**$0.045/张**（1K），完整支持 `--sref`、`--oref`、`--stop` 与 `::` 多提示词权重。
-- **高性价比批量生图与视频生成 API**：阿里 **HappyWan（Wan 4，`happywan`，480P `$0.028/s` · 720P `$0.056/s` · 1080P `$0.112/s`，比官价低 44%，支持 2–45 秒、原生音频与 50 图参考）**、GPT Image 2.6（`$0.009/张` 起）、NanoBanana Pro / 2.1、Seedream 5.5、Seedance 2.5、Wan 3.0、MiniMax H3（768P `$0.037/s` · 2K `$0.061/s`）、Grok Imagine Video 1.5（`$0.029/秒` 起）。
+  - `midjourney-imagine`（异步四宫格）：固定 **$0.045 / 组四宫格**（4 张图，`$10` 可生成 222 组共 888 张图）；
+  - `midjourney-imagine-v8.2`（同步旗舰 V8.2）：单次直出 4 张独立高清图，**`$0.18/次`**（1K，`$0.045/张 × 4`）或 **`$0.224/次`**（`--hd` 原生 2K，`$0.056/张 × 4`）；
+  - `midjourney-imagine-v7`（同步经典 V7）：单次直出 4 张 1K 独立图（**`$0.18/次`**），支持 `--sref`/`--oref`（明确不支持 `--hd`、`--cref`、`--stop`，误传返回 HTTP 400 且 `$0` 扣费）。
+- **高性价比批量生图与视频生成 API**：**MiniMax-H3**（768P `$0.037/s` · 1080P `$0.049/s` · 2K `$0.061/s`，**最多 9 张参考图全免**；4K 可用 `MiniMax-H3-Max`）、**Seedance 2.5**（Flash 720p `~$0.119/s` · CN 720p `~$0.156/s` · 自助真 4K `~$0.62/s`）、**GPT Image 2.6**（Flare `$0.009` / Sunburst `$0.012`）、**NanoBanana Pro / 2.1**（`$0.018–$0.0295`）、**HappyWan（Wan 4，`happywan`）**（720P `$0.056/s`，2–45 秒，最多 70 参考素材）、Wan 3.0、Grok Imagine Video 1.5（`$0.029/s` 起）。
 - **公开可靠性与 `$0` 失败退款证明**：[`GET /api/public/reliability`](https://modelpop.dev/api/public/reliability) · [90 天独立状态监控](https://modelpop-ai.github.io/status/) · [开源基准看板](https://modelpop-ai.github.io/benchmarks/)。
 
 ---
@@ -22,7 +22,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **覆盖模态** | **文本 + 图像 + 视频 + Midjourney** 一站式 | 需分别注册 5–8 家账号 | 偏重文本，缺视频与 Midjourney | 偏重视觉，缺顶级文本编程模型 |
 | **月费与抽成** | **$0 月费 · 0% 平台抽成** | 各家独立账单 | 常见 5%–5.5% 充值手续费 | 按算力秒数/次计费 |
-| **预付余额规则** | **$10 起一次性预付，永不过期** | 多数需绑定信用卡自动续费 | 预付余额 | 预付或后付 |
+| **预付余额规则** | **$5 起一次性预付，永不过期** | 多数需绑定信用卡自动续费 | 预付余额 | 预付或后付 |
 | **失败任务退款** | **生图/生视频失败自动全额退费 ($0)** | 视厂商而定 | 视上游而定 | 部分失败仍扣算力费 |
 | **在线调试台** | 内置 **Web AI Studio**（实时美元预估 + 官方省钱对比） | 分散在各自后台 | 基础聊天界面 | 独立 Playground |
 
@@ -62,7 +62,9 @@ client = OpenAI(
 )
 
 resp = client.chat.completions.create(
-    model="gpt-6.2-astra",
+    model="gpt-6.3-astra",
+    reasoning_effort="medium",
+    max_completion_tokens=512,
     messages=[{"role": "user", "content": "用两句话介绍统一多模态 AI API 网关的优势。"}],
 )
 print(resp.choices[0].message.content)

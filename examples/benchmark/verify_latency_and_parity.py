@@ -8,7 +8,7 @@ Allows any developer to independently verify:
 
 Usage:
     export MODELPOP_API_KEY="sk-your-modelpop-key"
-    python verify_latency_and_parity.py --model gpt-6.2-astra --runs 5
+    python verify_latency_and_parity.py --model gpt-6.3-astra --runs 5
 """
 import argparse
 import os
@@ -30,8 +30,7 @@ def run_benchmark(base_url: str, api_key: str, model: str, runs: int, prompt: st
             resp = client.chat.completions.create(
                 model=model,
                 messages=[{"role": "user", "content": prompt}],
-                temperature=0,
-                max_tokens=128,
+                max_completion_tokens=128,
             )
             elapsed = time.perf_counter() - t0
             latencies.append(elapsed)
@@ -55,7 +54,7 @@ def run_benchmark(base_url: str, api_key: str, model: str, runs: int, prompt: st
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Verify ModelPop AI latency & output parity.")
-    parser.add_argument("--model", default="gpt-6.2-astra", help="Model ID from https://modelpop.dev/pricing")
+    parser.add_argument("--model", default="gpt-6.3-astra", help="Model ID from https://modelpop.dev/pricing")
     parser.add_argument("--runs", type=int, default=5, help="Number of consecutive test calls")
     parser.add_argument(
         "--prompt",

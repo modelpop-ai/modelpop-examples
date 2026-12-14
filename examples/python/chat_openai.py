@@ -7,7 +7,9 @@ client = OpenAI(
 )
 
 resp = client.chat.completions.create(
-    model="gpt-6.2-astra",
+    model="gpt-6.3-astra",
+    reasoning_effort="medium",
+    max_completion_tokens=512,
     messages=[
         {"role": "system", "content": "You are a concise engineering assistant."},
         {"role": "user", "content": "List 3 benefits of a unified pay-as-you-go AI API gateway."},

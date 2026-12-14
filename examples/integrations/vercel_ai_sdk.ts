@@ -8,7 +8,7 @@ const modelpop = createOpenAI({
 });
 
 const { text } = await generateText({
-  model: modelpop("gpt-6.2-astra"),
+  model: modelpop("gpt-6.3-astra"),
   prompt: "Explain why prepaid non-expiring AI API credits reduce wasted SaaS spend.",
 });
 

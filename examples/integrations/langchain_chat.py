@@ -3,10 +3,9 @@ import os
 from langchain_openai import ChatOpenAI
 
 llm = ChatOpenAI(
-    model="gpt-6.2-astra",
+    model="gpt-6.3-astra",
     api_key=os.environ["MODELPOP_API_KEY"],
     base_url="https://modelpop.dev/v1",
-    temperature=0.2,
 )
 
 if __name__ == "__main__":

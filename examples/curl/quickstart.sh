@@ -3,12 +3,14 @@ set -euo pipefail
 
 : "${MODELPOP_API_KEY:?Set MODELPOP_API_KEY first}"
 
-echo "=== 1. Chat Completion (gpt-6.2-astra) ==="
+echo "=== 1. Chat Completion (gpt-6.3-astra — $1.80/$9.00 per 1M, -77.5% vs official) ==="
 curl -sS https://modelpop.dev/v1/chat/completions \
   -H "Authorization: Bearer $MODELPOP_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "gpt-6.2-astra",
+    "model": "gpt-6.3-astra",
+    "reasoning_effort": "low",
+    "max_completion_tokens": 256,
     "messages": [{"role": "user", "content": "Say hello from ModelPop AI in one sentence."}]
   }'
 echo ""

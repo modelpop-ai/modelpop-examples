@@ -1,6 +1,6 @@
 # Using ModelPop AI with Claude Code, Cursor, Cline & Codex
 
-ModelPop AI exposes standard **OpenAI (`/v1`)** and **Anthropic (`/v1/messages`)** endpoints behind a single prepaid API key — zero monthly subscription, zero platform markup, non-expiring credits starting at `$10`.
+ModelPop AI exposes standard **OpenAI (`/v1`)** and **Anthropic (`/v1/messages`)** endpoints behind a single prepaid API key — zero monthly subscription, zero platform markup, non-expiring credits starting at `$5`.
 
 - **Base URL (OpenAI-compatible):** `https://modelpop.dev/v1`
 - **Base URL (Anthropic-compatible):** `https://modelpop.dev`
@@ -21,7 +21,7 @@ claude
 1. Open **Settings → Models → OpenAI API Key**.
 2. Set **Override OpenAI Base URL** to `https://modelpop.dev/v1`.
 3. Paste your `MODELPOP_API_KEY` (`sk-...`).
-4. Add any enabled model ID from [modelpop.dev/pricing](https://modelpop.dev/pricing) (e.g., Claude 4.6, GPT-5.4, Gemini 3.1, DeepSeek).
+4. Add any enabled model ID from [modelpop.dev/pricing](https://modelpop.dev/pricing) (e.g., `gpt-6.3-astra`, `claude-opus-5-5`, `claude-sonnet-5-5`, `gemini-4-argon`, `deepseek-v4-pro`).
 
 ## 3. Dify / Open WebUI / LobeChat / NextChat
 
