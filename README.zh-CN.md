@@ -1,6 +1,6 @@
 # ModelPop AI — 统一多模态 AI API 接入示例（便宜好用的 AI API 中转站与聚合网关）
 
-> **一把 API Key · 零月费 · 零平台抽成 · $5 起一次性预付永不过期 · 生图/生视频失败自动全额退费 ($0)。**  
+> **一把 API Key · 零月费 · 零平台抽成 · $5 起一次性预付永不过期（支持支付宝 Alipay / Apple Pay / Google Pay / Visa & Mastercard） · 生图/生视频失败自动全额退费 ($0)。**  
 > **语言:** [English](./README.md) | 简体中文  
 > 官网：[modelpop.dev/zh-CN](https://modelpop.dev/zh-CN/) · [实时价格目录](https://modelpop.dev/zh-CN/pricing) · [好用便宜 AI API 网站对比指南](https://modelpop.dev/zh-CN/blog/best-cheap-ai-api-gateway-2026) · [中文文档](https://modelpop.dev/docs/zh/) · [提示词库](https://modelpop.dev/zh-CN/prompts) · [中文 llms.txt](https://modelpop.dev/llms-zh-CN.txt)
 
@@ -22,7 +22,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **覆盖模态** | **文本 + 图像 + 视频 + Midjourney** 一站式 | 需分别注册 5–8 家账号 | 偏重文本，缺视频与 Midjourney | 偏重视觉，缺顶级文本编程模型 |
 | **月费与抽成** | **$0 月费 · 0% 平台抽成** | 各家独立账单 | 常见 5%–5.5% 充值手续费 | 按算力秒数/次计费 |
-| **预付余额规则** | **$5 起一次性预付，永不过期** | 多数需绑定信用卡自动续费 | 预付余额 | 预付或后付 |
+| **预付余额与支付** | **$5 起一次性预付，永不过期（支持支付宝 Alipay / Apple Pay / 外卡）** | 多数需绑定海外信用卡自动续费 | 预付余额（外卡为主） | 预付或后付（外卡为主） |
 | **失败任务退款** | **生图/生视频失败自动全额退费 ($0)** | 视厂商而定 | 视上游而定 | 部分失败仍扣算力费 |
 | **在线调试台** | 内置 **Web AI Studio**（实时美元预估 + 官方省钱对比） | 分散在各自后台 | 基础聊天界面 | 独立 Playground |
 

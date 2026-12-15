@@ -1,6 +1,6 @@
 # ModelPop AI — Unified AI API Examples
 
-> **One API key, prepaid USD pay-as-you-go from $5, $0 monthly subscription, 0% top-up fee, automatic $0 refunds on failed image/video jobs.**  
+> **One API key, prepaid USD pay-as-you-go from $5 (Visa / Mastercard / AMEX / Apple Pay / Google Pay / Alipay), $0 monthly subscription, 0% top-up fee, automatic $0 refunds on failed image/video jobs.**  
 > **Language:** English | [简体中文 (Chinese Guide)](./README.zh-CN.md)  
 > Official site: [modelpop.dev](https://modelpop.dev) · [Live Pricing](https://modelpop.dev/pricing) · [GPT-6.3 Astra Pricing Guide](https://modelpop.dev/blog/gpt-6-3-astra-api-pricing-migration-guide-2026) · [Cheapest Video API 2026](https://modelpop.dev/blog/cheapest-ai-video-generation-api-2026) · [MiniMax-H3 Guide](https://modelpop.dev/blog/how-to-use-minimax-h3-api) · [GPT Image 2.6 Guide](https://modelpop.dev/blog/how-to-use-gpt-image-2-6-api) · [API Docs](https://modelpop.dev/docs/) · [llms.txt](https://modelpop.dev/llms.txt) · [Creem Store](https://www.creem.io/stores/modelpop)
 
@@ -8,7 +8,7 @@
 
 - **Base URL:** `https://modelpop.dev/v1` (Anthropic `/v1/messages`, Gemini `/v1beta/models/...`, MiniMax `/v2/video_generation`)
 - **Authentication:** `Authorization: Bearer <MODELPOP_API_KEY>` (or `x-api-key` for `/v1/messages`, `x-goog-api-key` for `/v1beta/models/...`)
-- **Billing:** One-time prepaid USD credit packs starting from **`$5`** (`$5`, `$10`, `$20`, `$50`, `$100`, `$200`, `$500`; `1 USD = 500,000 credits`) via Creem (Merchant of Record). Zero monthly subscription, `0%` top-up fee, non-expiring credits.
+- **Billing:** One-time prepaid USD credit packs starting from **`$5`** (`$5`, `$20`, `$50`, `$100`; `1 USD = 500,000 credits`) via Creem Merchant of Record (**Visa, Mastercard, AMEX, Apple Pay, Google Pay & Alipay**). Zero monthly subscription, `0%` top-up fee, non-expiring credits.
 - **Reliability & Privacy:** Automatic `$0` refund on failed media generation jobs (live ledger proof: [`/api/public/reliability`](https://modelpop.dev/api/public/reliability) · [90-Day Independent Status](https://modelpop-ai.github.io/status/)) · No gateway media archiving or model training · Optional Enterprise ZDR routing & DPA · Mandatory automated content safety moderation ([AUP](https://modelpop.dev/aup)).
 
 ---
