@@ -102,6 +102,7 @@ console.log(res.data.video.url);
 
 - **官网（中文）**：[https://modelpop.dev/zh-CN/](https://modelpop.dev/zh-CN/)
 - **2026 好用便宜的 AI API 网站完整指南**：[https://modelpop.dev/zh-CN/blog/best-cheap-ai-api-gateway-2026](https://modelpop.dev/zh-CN/blog/best-cheap-ai-api-gateway-2026)
+- **2026 视频与生图 API 生产踩坑实录（Seedance 2.5 / MiniMax-H3 / HappyWan / GPT Image 2.6 + 幂等防重扣 + ComfyUI）**：[`guides/2026-video-image-api-comfyui-zh.md`](./guides/2026-video-image-api-comfyui-zh.md)
 - **实时价格目录**：[https://modelpop.dev/zh-CN/pricing](https://modelpop.dev/zh-CN/pricing)
 - **中文技术文档**：[https://modelpop.dev/docs/zh/](https://modelpop.dev/docs/zh/)
 - **官方 Agent Skills & 生态插件**：[modelpop-ai/skills](https://github.com/modelpop-ai/skills)（`npx skills add modelpop-ai/skills`）· [modelpop-mcp-server](https://github.com/modelpop-ai/modelpop-mcp-server) · [comfyui-modelpop](https://github.com/modelpop-ai/comfyui-modelpop) · [n8n-nodes-modelpop](https://github.com/modelpop-ai/n8n-nodes-modelpop)
