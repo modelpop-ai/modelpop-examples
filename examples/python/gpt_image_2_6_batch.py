@@ -1,7 +1,7 @@
-"""GPT Image 2.6 Batch API Example: Flare ($0.009) & Sunburst ($0.012), 77%-92% Off Official.
+"""GPT Image 2.6 Batch API Example: Flare ($0.011) & Sunburst ($0.012), 79%-90% Off Official.
 
 Multi-source high-volume image generation on standard OpenAI POST /v1/images/generations:
-- gpt-image-2.6-flare:    $0.009 (1K / 2K) · $0.012 (4K) — ~1,111 images per $10 (83%-92% off official ref)
+- gpt-image-2.6-flare:    $0.011 (1K / 2K) · $0.015 (4K) — ~909 images per $10 (79%-90% off official ref)
 - gpt-image-2.6-sunburst: $0.012 (1K / 2K) · $0.016 (4K) — ~833 images per $10 (77%-89% off official ref)
 - Zero monthly subscription · $5 minimum prepaid · automatic $0 refund on failed requests.
 
@@ -49,6 +49,6 @@ def run_batch(model: str = "gpt-image-2.6-flare", resolution: str = "2K") -> lis
 
 
 if __name__ == "__main__":
-    # 3 images @ 2K on gpt-image-2.6-flare = $0.027 total ($0.009 each)
+    # 3 images @ 2K on gpt-image-2.6-flare = $0.033 total ($0.011 each)
     outputs = run_batch(model="gpt-image-2.6-flare", resolution="2K")
     print(f"Generated {len(outputs)} images.")

@@ -83,7 +83,7 @@ while True:
     time.sleep(5)
 ```
 
-### cURL 实战：`$0.009` 批量 2K 生图与 Multipart 垫图编辑
+### cURL 实战：`$0.011` 批量 2K 生图与 Multipart 垫图编辑
 
 ```bash
 curl -sS https://modelpop.dev/v1/images/edits \
@@ -105,17 +105,18 @@ curl -sS https://modelpop.dev/v1/images/edits \
 
 | 模型 ID | 模态 | 实时公开单价（USD） | `$10` 预付大致产出 | 典型生产场景 |
 | :--- | :---: | :--- | :--- | :--- |
-| **`MiniMax-H3`** | 视频 | 768P `$0.037/s` · 1080P `$0.049/s` · 2K `$0.061/s` | ~54 条 5s 768P | 高性价比漫剧/短视频，前 9 张参考图免费 |
+| **`magi-2`** (Sand AI) | 视频 | 1080P `$0.072/s`（4–30s 整数时长，原生音画同出） | ~27 条 5s 1080P | 多参考（最多 10 图/5 视频/5 音频），比官价省 10%、比 fal.ai 省 28% |
+| **`MiniMax-H3`** | 视频 | 768P `$0.037/s` · 1080P `$0.049/s` · 2K `$0.061/s` | ~54 条 5s 768P | 高性价比漫剧/短视频，极速主通道覆盖 4–30s，前 9 张参考图免费 |
 | **`happywan`** (Wan 4) | 视频 | 480P `$0.028/s` · 720P `$0.056/s` · 1080P `$0.112/s` | ~35 条 5s 720P | 2–45s 长镜头、`-1` 智能时长、原生配音不加价 |
 | **`grok-imagine-video-1.5`** | 视频 | 480p `$0.029/s` · 720p `$0.049/s` | ~40 条 5s 720p | 极速动效与视觉特效短片 |
 | **`wan3.0-video`** | 视频 | 480P `$0.029/s` · 720P `$0.058/s` · 1080P `$0.116/s` | ~34 条 5s 720P | 稳定首尾帧过渡与多参考图控制 |
 | **`seedance-2.5-flash`** | 视频 | 720p `~$0.119/s`（`$5.5/1M` tokens） | ~16 条 5s 720p | 快速批量分镜生成 |
 | **`seedance-2.5-cn`** | 视频 | 720p `~$0.156/s` · 原生 4K `~$0.622/s` | ~12 条 720p / ~3 条 4K | 商业级高画质与真 4K 成片 |
-| **`gpt-image-2.6-flare`** | 生图 | 1K/2K `$0.009` · 4K `$0.012` | ~1,111 张 2K | 大批量封面、电商配图、视频首帧 |
+| **`gpt-image-2.6-flare`** | 生图 | 1K/2K `$0.011` · 4K `$0.015` | ~909 张 2K | 大批量封面、电商配图、视频首帧（比官价省 79%–90%） |
 | **`gpt-image-2.6-sunburst`** | 生图 | 1K/2K `$0.012` · 4K `$0.016` | ~833 张 2K | 商业海报、复杂光影与排版 |
 | **`nano-banana-2.1`** | 生图 | 1K/2K `$0.018` · 4K `$0.022` | ~555 张 2K | 高写实关键帧与 4K 素材 |
 | **`nano-banana-pro`** | 生图 | 1K `$0.024` · 2K `$0.027` · 4K `$0.0295` | ~370 张 2K | 旗舰细节保真与精准文字渲染 |
-| **`Seedream5.5`** | 生图 | ≤1.5K `$0.017` · 2K `$0.029`（`n=1`） | ~344 张 2K | 东亚审美与杂志级视觉风格 |
+| **`Seedream5.5`** | 生图 | ≤1.5K `$0.017` · 2K `$0.029`（仅 1K/1.5K/2K，`n=1`） | ~344 张 2K | 东亚审美与杂志级视觉风格 |
 
 ---
 
@@ -127,7 +128,7 @@ curl -sS https://modelpop.dev/v1/images/edits \
    - 原生支持把画布上的 `LoadImage` 节点直接拉 `IMAGE` 线进生图编辑（二进制 PNG multipart 直传 `/v1/images/edits`），启动时自动拉 `/api/pricing` 动态发现新模型并带 `custom_model_id` 输入框：
    - GitHub：`https://github.com/modelpop-ai/comfyui-modelpop`
 2. **Claude Code / Cursor / Codex 官方 Agent Skill（一行安装）**
-   - 装完后 Agent 自动掌握全站 49 款模型的实时报价、协议参数约束与 `Idempotency-Key` 规范，不再瞎编旧字段：
+   - 装完后 Agent 自动掌握全站 50 款模型的实时报价、协议参数约束与 `Idempotency-Key` 规范，不再瞎编旧字段：
    - 安装命令：`npx skills add modelpop-ai/skills`（仓库：`https://github.com/modelpop-ai/skills`）
 3. **免安装 Hosted Remote HTTP MCP**
    - 直接一行接入 Claude Code / Cursor：`https://modelpop.dev/mcp`（无需本地装 Node.js，也提供本地包 `npx -y modelpop-mcp-server`）。

@@ -4,7 +4,7 @@
 > **Language:** English | [简体中文 (Chinese Guide)](./README.zh-CN.md)  
 > Official site: [modelpop.dev](https://modelpop.dev) · [Live Pricing](https://modelpop.dev/pricing) · [GPT-6.3 Astra Pricing Guide](https://modelpop.dev/blog/gpt-6-3-astra-api-pricing-migration-guide-2026) · [Cheapest Video API 2026](https://modelpop.dev/blog/cheapest-ai-video-generation-api-2026) · [MiniMax-H3 Guide](https://modelpop.dev/blog/how-to-use-minimax-h3-api) · [GPT Image 2.6 Guide](https://modelpop.dev/blog/how-to-use-gpt-image-2-6-api) · [API Docs](https://modelpop.dev/docs/) · [llms.txt](https://modelpop.dev/llms.txt) · [Creem Store](https://www.creem.io/stores/modelpop)
 
-**ModelPop AI** is an independent, **pay-as-you-go OpenAI-, Anthropic-, and Gemini-compatible unified multimodal AI API gateway** offering curated frontier text, image, and video models behind a single USD wallet — including **GPT-6.3 Astra**, **Claude Opus/Sonnet 5.5**, **Gemini 4 Argon**, **DeepSeek V4**, **MiniMax-H3 / H3-Max**, **Seedance 2.5 (Flash, Standard & Native 4K CN)**, **GPT Image 2.6 (Flare & Sunburst)**, **Nano Banana Pro / 2.1 / 3**, **Alibaba HappyWan (Wan 4)**, **Wan 3.0**, **Grok Imagine Video 1.5**, and **Midjourney V8.2 / V7 / Imagine (no Discord)**.
+**ModelPop AI** is an independent, **pay-as-you-go OpenAI-, Anthropic-, and Gemini-compatible unified multimodal AI API gateway** offering curated frontier text, image, and video models behind a single USD wallet — including **GPT-6.3 Astra**, **Claude Opus/Sonnet 5.5**, **Gemini 4 Argon**, **DeepSeek V4**, **Sand AI Magi-2 (`magi-2`)**, **MiniMax-H3 / H3-Max**, **Seedance 2.5 (Flash, Standard & Native 4K CN)**, **GPT Image 2.6 (Flare & Sunburst)**, **Nano Banana Pro / 2.1 / 3**, **Alibaba HappyWan (Wan 4)**, **Wan 3.0**, **Grok Imagine Video 1.5**, and **Midjourney V8.2 / V7 / Imagine (no Discord)**.
 
 - **Base URL:** `https://modelpop.dev/v1` (Anthropic `/v1/messages`, Gemini `/v1beta/models/...`, MiniMax `/v2/video_generation`)
 - **Authentication:** `Authorization: Bearer <MODELPOP_API_KEY>` (or `x-api-key` for `/v1/messages`, `x-goog-api-key` for `/v1beta/models/...`)
@@ -22,12 +22,13 @@ All prices below match the live catalog at [`https://modelpop.dev/api/pricing`](
 | `gpt-6.3-astra` | LLM | **`$1.80` in / `$9.00` out / `$0.09` cache** per 1M (`-77.5%` vs `$8/$40` official) | **~2.78M tokens** (3:1 blend) | `POST /v1/chat/completions` & `/v1/responses` |
 | `claude-opus-5-5` / `sonnet-5-5` | LLM | Opus `$1.25/$6.25` · Sonnet `$0.62/$3.10` per 1M (`-69%` vs official) | **~4.0M–8.1M tokens** (3:1) | `POST /v1/messages` & `/v1/chat/completions` |
 | `gemini-4-argon` / `deepseek-v4.1-flash` | LLM | Argon `$0.52/$2.60` (`-87%`) · DeepSeek Flash `$0.08/$0.32` per 1M | **~9.6M–71.4M tokens** (3:1) | `POST /v1/chat/completions` |
-| `MiniMax-H3` / `MiniMax-H3-Max` | Video | H3: 768P `$0.037/s` · 1080P `$0.049/s` · 2K `$0.061/s` (**up to 9 ref imgs free**) · H3-Max: `$0.076–$0.144/s` (`768P`–`4K`, first 5 free) | **~54 clips** (H3 768P 5s) | `POST /v2/video_generation` & `/v1/videos` |
+| `magi-2` (Sand AI 1080p) | Video | **`$0.072/s`** (`$0.36/5s`, native 1080p audio-video, integer `4–30s`, up to 10 imgs / 5 videos / 5 audios, `-10%` vs official & `-28%` vs fal.ai) | **~27 clips** (5s 1080P) | `POST /v1/videos` |
+| `MiniMax-H3` / `MiniMax-H3-Max` | Video | H3: 768P `$0.037/s` · 1080P `$0.049/s` · 2K `$0.061/s` (`4–30s` fast tier, **up to 9 ref imgs free**) · H3-Max: `$0.076–$0.144/s` (`768P`–`4K`, first 5 free) | **~54 clips** (H3 768P 5s) | `POST /v2/video_generation` & `/v1/videos` |
 | `seedance-2.5-flash` | Video | `$5.50/1M` tokens (**`~$0.119/s` 720p**, `~$0.594/5s`; 480p/720p max, `-21.4%` vs BytePlus Flash) | **~16 clips** (5s 720p) | `POST /v1/videos` |
 | `seedance-2.5-cn` / `seedance-2.5` | Video | CN: 720p **`~$0.156/s`** (`$7.2/1M`) · **Native 4K `~$0.62/s`** (`3840x2160` H.264, `$3.2/1M`) · Std: 720p **`~$0.181/s`** (`$8.4/1M`) | **~12 clips** (5s 720p) / **~3** (5s 4K) | `POST /v1/videos` |
 | `grok-imagine-video-1.5` / `wan3.0-video` | Video | Grok 1.5: 480p `$0.029/s` · 720p `$0.049/s` (`$0.245/5s`) · Wan 3.0: 720P `$0.058/s` (`$0.29/5s`) | **~34–40 clips** (5s 720p) | `POST /v1/videos/generations` & `/v1/videos` |
 | `happywan` (Alibaba Wan 4) | Video | 480P `$0.028/s` · 720P `$0.056/s` (`$0.28/5s`) · 1080P `$0.112/s` (2–45s, native audio `$0` extra, up to 70 ref assets) | **~35 clips** (5s 720P) | `POST /v1/videos` |
-| `gpt-image-2.6-flare` / `sunburst` | Image | Flare **`$0.009`** (1K/2K), **`$0.012`** (4K) · Sunburst **`$0.012`** (1K/2K), **`$0.016`** (4K) (`77%–92%` off) | **~1,111 images** (Flare) | `POST /v1/images/generations` |
+| `gpt-image-2.6-flare` / `sunburst` | Image | Flare **`$0.011`** (1K/2K), **`$0.015`** (4K) · Sunburst **`$0.012`** (1K/2K), **`$0.016`** (4K) (`79%–90%` off) | **~909 images** (Flare) | `POST /v1/images/generations` |
 | `nano-banana-2.1` / `nano-banana-pro` | Image | 2.1: **`$0.018`** (1K/2K), **`$0.022`** (4K) · Pro: **`$0.024`** (1K), **`$0.027`** (2K), **`$0.0295`** (4K) | **~416–555 images** (1K/2K) | `POST /v1/images/generations` |
 | `nano-banana-3` | Image | 1K/2K `$0.019/img` · 4K `$0.024/img` (43%–82% off Google/WaveSpeedAI/fal.ai; transparency, 14 refs) | **~526 (1K/2K) / ~416 (4K)** | `POST /v1/images/generations` & `/edits` |
 | `midjourney-imagine` | Image | `$0.045` flat / 4-image async grid (No Discord) | **222 grids (888 images)** | `POST /generations` (async) |
@@ -105,9 +106,9 @@ curl https://modelpop.dev/v1/images/generations \
 
 *(Runnable script: [`examples/python/nano_banana_pro_and_2_1.py`](./examples/python/nano_banana_pro_and_2_1.py) · Live pricing: [Nano Banana Pro](https://modelpop.dev/pricing/nano-banana-pro) · [Nano Banana 2.1](https://modelpop.dev/pricing/nano-banana-2.1) · [Nano Banana Pricing Audit](https://modelpop.dev/blog/nano-banana-3-api-pricing-comparison-guide-2026))*
 
-### 4. GPT Image 2.6 Cheap Batch API (`gpt-image-2.6-flare` `$0.009` & `sunburst` `$0.012`)
+### 4. GPT Image 2.6 Cheap Batch API (`gpt-image-2.6-flare` `$0.011` & `sunburst` `$0.012`)
 
-Save **77%–92%** on high-volume 1K/2K/4K image generation (`Flare`: `$0.009` 1K/2K · `$0.012` 4K; `Sunburst`: `$0.012` 1K/2K · `$0.016` 4K) using standard OpenAI image syntax:
+Save **79%–90%** on high-volume 1K/2K/4K image generation (`Flare`: `$0.011` 1K/2K · `$0.015` 4K; `Sunburst`: `$0.012` 1K/2K · `$0.016` 4K) using standard OpenAI image syntax:
 
 ```bash
 curl https://modelpop.dev/v1/images/generations \
@@ -181,7 +182,7 @@ examples/
 │   ├── gpt_6_3_astra_migration.py         # GPT-6.3 Astra ($1.80/$9.00, -77.5%) streaming + cost tracker
 │   ├── minimax_h3_video.py                # MiniMax-H3 ($0.037-$0.061/s, 9 free ref imgs) async polling
 │   ├── nano_banana_pro_and_2_1.py         # Nano Banana Pro ($0.024) & 2.1 ($0.018) native 1K/2K/4K
-│   ├── gpt_image_2_6_batch.py             # GPT Image 2.6 Flare ($0.009) & Sunburst ($0.012) batch runner
+│   ├── gpt_image_2_6_batch.py             # GPT Image 2.6 Flare ($0.011) & Sunburst ($0.012) batch runner
 │   ├── seedance_2_5_flash_and_4k.py       # Seedance 2.5 Flash (~$0.119/s) -> Native 4K CN (~$0.62/s) pipeline
 │   ├── happywan_vs_seedance_router.py     # HappyWan (Wan 4) + Seedance 2.5 hybrid production video router
 │   ├── nano_banana_3_edit_and_4k.py       # Nano Banana 3 2K/4K 14-ref edit script

@@ -1,5 +1,5 @@
 // GPT Image 2.6 Batch API Example (Node 20+ native fetch, zero dependencies)
-// - gpt-image-2.6-flare:    $0.009 (1K/2K) · $0.012 (4K) — 83%-92% below official reference
+// - gpt-image-2.6-flare:    $0.011 (1K/2K) · $0.015 (4K) — 79%-90% below official reference
 // - gpt-image-2.6-sunburst: $0.012 (1K/2K) · $0.016 (4K) — 77%-89% below official reference
 // - Guide: https://modelpop.dev/blog/how-to-use-gpt-image-2-6-api
 
@@ -37,5 +37,5 @@ const results = await Promise.all(
   })
 );
 
-console.log(`Generated ${results.length} images with gpt-image-2.6-flare ($0.009/img @ 2K).`);
+console.log(`Generated ${results.length} images with gpt-image-2.6-flare ($0.011/img @ 2K).`);
 console.log(JSON.stringify(results, null, 2));

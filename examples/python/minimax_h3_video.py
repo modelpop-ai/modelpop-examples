@@ -1,7 +1,7 @@
 """MiniMax-H3 Video API Example: $0.037-$0.061/s + Up to 9 Free Reference Images.
 
 - MiniMax-H3 (768P-2K): $0.037/s (768P) · $0.049/s (1080P) · $0.061/s (2K),
-  4-15s clips, ALL up to 9 reference images billed at $0 extra.
+  4-30s fast-tier clips, ALL up to 9 reference images billed at $0 extra.
   (Need 4K? Switch model to "MiniMax-H3-Max": $0.076-$0.144/s across 768P-4K,
   first 5 reference images free, +$0.032 per extra image >5.)
 - Submit endpoint: POST https://modelpop.dev/v2/video_generation
