@@ -2,7 +2,7 @@
 
 > **One API key, prepaid USD pay-as-you-go from $5 (Visa / Mastercard / AMEX / Apple Pay / Google Pay / Alipay), $0 monthly subscription, 0% top-up fee, automatic $0 refunds on failed image/video jobs.**  
 > **Language:** English | [简体中文 (Chinese Guide)](./README.zh-CN.md)  
-> Official site: [modelpop.dev](https://modelpop.dev) · [Live Pricing](https://modelpop.dev/pricing) · [GPT-6.3 Astra Pricing Guide](https://modelpop.dev/blog/gpt-6-3-astra-api-pricing-migration-guide-2026) · [Cheapest Video API 2026](https://modelpop.dev/blog/cheapest-ai-video-generation-api-2026) · [MiniMax-H3 Guide](https://modelpop.dev/blog/how-to-use-minimax-h3-api) · [GPT Image 2.6 Guide](https://modelpop.dev/blog/how-to-use-gpt-image-2-6-api) · [API Docs](https://modelpop.dev/docs/) · [llms.txt](https://modelpop.dev/llms.txt) · [Creem Store](https://www.creem.io/stores/modelpop)
+> Official site: [modelpop.dev](https://modelpop.dev) · [Live Pricing](https://modelpop.dev/pricing) · [103 Verified Prompts & API Hubs](https://modelpop.dev/prompts) · [GPT-6.3 Astra Pricing Guide](https://modelpop.dev/blog/gpt-6-3-astra-api-pricing-migration-guide-2026) · [Cheapest Video API 2026](https://modelpop.dev/blog/cheapest-ai-video-generation-api-2026) · [MiniMax-H3 Guide](https://modelpop.dev/blog/how-to-use-minimax-h3-api) · [GPT Image 2.6 Guide](https://modelpop.dev/blog/how-to-use-gpt-image-2-6-api) · [API Docs](https://modelpop.dev/docs/) · [llms.txt](https://modelpop.dev/llms.txt) · [Creem Store](https://www.creem.io/stores/modelpop)
 
 **ModelPop AI** is an independent, **pay-as-you-go OpenAI-, Anthropic-, and Gemini-compatible unified multimodal AI API gateway** offering curated frontier text, image, and video models behind a single USD wallet — including **GPT-6.3 Astra**, **Claude Opus/Sonnet 5.5**, **Gemini 4 Argon**, **DeepSeek V4**, **Sand AI Magi-2 (`magi-2`)**, **MiniMax-H3 / H3-Max**, **Seedance 2.5 (Flash, Standard & Native 4K CN)**, **GPT Image 2.6 (Flare & Sunburst)**, **Nano Banana Pro / 2.1 / 3**, **Alibaba HappyWan (Wan 4)**, **Wan 3.0**, **Grok Imagine Video 1.5**, and **Midjourney V8.2 / V7 / Imagine (no Discord)**.
 
@@ -35,6 +35,22 @@ All prices below match the live catalog at [`https://modelpop.dev/api/pricing`](
 | `midjourney-imagine-v8.2` / `v7` | Image | Sync 4-image calls: 1K `$0.045/img × 4` (**`$0.18/call`**) · V8.2 `--hd` 2K `$0.056/img × 4` (**`$0.224/call`**); V7 does **not** support `--hd`/`--cref`/`--stop` (HTTP 400, `$0`) | **55 calls (220 images)** | `POST /v1/images/generations` (sync) |
 
 See the full live catalog at [modelpop.dev/pricing](https://modelpop.dev/pricing) or machine-readable [llms.txt](https://modelpop.dev/llms.txt).
+
+## Verified Model Prompt & Production API Spec Hubs (103 Recipes · 79 Visual Demos)
+
+Every per-model hub below includes real playable demos/outputs, copy-ready cURL & Python payloads, API parameter guardrails, and clean `Accept: text/markdown` responses ([browse full library](https://modelpop.dev/prompts)):
+
+| Model Family | Prompt & API Spec Hub | ModelPop Live Rate |
+| :--- | :--- | :--- |
+| **Sand AI Magi-2** | [modelpop.dev/prompts/model/magi-2](https://modelpop.dev/prompts/model/magi-2) | `$0.072/s` (1080P native audio-video, `4–30s`) |
+| **Alibaba HappyWan (Wan 4)** | [modelpop.dev/prompts/model/happywan](https://modelpop.dev/prompts/model/happywan) | `$0.028 / $0.056 / $0.112/s` (`2–45s`, audio `$0`) |
+| **Google Nano Banana (3 / Pro / 2.1)** | [modelpop.dev/prompts/model/nano-banana](https://modelpop.dev/prompts/model/nano-banana) | `$0.018–$0.0295/img` (Native 1K/2K/4K, 14 refs) |
+| **ByteDance Seedance 2.5** | [modelpop.dev/prompts/model/seedance-2.5](https://modelpop.dev/prompts/model/seedance-2.5) | `~$0.119/s` Flash · `~$0.622/s` Native 4K CN |
+| **GPT Image 2.6 (Flare & Sunburst)** | [modelpop.dev/prompts/model/gpt-image-2.6](https://modelpop.dev/prompts/model/gpt-image-2.6) | `$0.011–$0.016/img` (`79%–90%` off) |
+| **MiniMax-H3 & H3-Max** | [modelpop.dev/prompts/model/minimax-h3](https://modelpop.dev/prompts/model/minimax-h3) | `$0.037–$0.061/s` (768P–2K, 9 free refs) · `$0.144/s` 4K |
+| **Wan 3.0 & Grok 1.5** | [wan-3.0](https://modelpop.dev/prompts/model/wan-3.0) · [grok-1.5](https://modelpop.dev/prompts/model/grok-1.5) | `$0.029–$0.116/s` · `$0.029–$0.088/s` |
+| **Seedream 5.5 & Midjourney REST** | [seedream-5.5](https://modelpop.dev/prompts/model/seedream-5.5) · [midjourney](https://modelpop.dev/prompts/model/midjourney) | `$0.017–$0.029` · `$0.045/grid` / `$0.18–$0.224/call` |
+| **Frontier Coding & Agent LLMs** | [modelpop.dev/prompts/model/llm-agents](https://modelpop.dev/prompts/model/llm-agents) | Astra `$1.80/$9` · Opus 5.5 `$1.25/$6.25` |
 
 ---
 
