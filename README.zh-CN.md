@@ -11,8 +11,8 @@
   - `midjourney-imagine`（异步四宫格）：固定 **$0.045 / 组四宫格**（4 张图，`$10` 可生成 222 组共 888 张图）；
   - `midjourney-imagine-v8.2`（同步旗舰 V8.2）：单次直出 4 张独立高清图，**`$0.18/次`**（1K，`$0.045/张 × 4`）或 **`$0.224/次`**（`--hd` 原生 2K，`$0.056/张 × 4`）；
   - `midjourney-imagine-v7`（同步经典 V7）：单次直出 4 张 1K 独立图（**`$0.18/次`**），支持 `--sref`/`--oref`（明确不支持 `--hd`、`--cref`、`--stop`，误传返回 HTTP 400 且 `$0` 扣费）。
-- **高性价比批量生图与视频生成 API**：**MiniMax-H3**（768P `$0.037/s` · 1080P `$0.049/s` · 2K `$0.061/s`，**最多 9 张参考图全免**；4K 可用 `MiniMax-H3-Max`）、**Seedance 2.5**（Flash 720p `~$0.119/s` · CN 720p `~$0.156/s` · 自助真 4K `~$0.62/s`）、**GPT Image 2.6**（Flare `$0.009` / Sunburst `$0.012`）、**NanoBanana Pro / 2.1**（`$0.018–$0.0295`）、**HappyWan（Wan 4，`happywan`）**（720P `$0.056/s`，2–45 秒，最多 70 参考素材）、Wan 3.0、Grok Imagine Video 1.5（`$0.029/s` 起）。
-- **公开可靠性与 `$0` 失败退款证明**：[`GET /api/public/reliability`](https://modelpop.dev/api/public/reliability) · [90 天独立状态监控](https://modelpop-ai.github.io/status/) · [开源基准看板](https://modelpop-ai.github.io/benchmarks/)。
+- **高性价比批量生图与视频生成 API**：**MiniMax-H3**（768P `$0.037/s` · 1080P `$0.049/s` · 2K `$0.061/s`，**最多 9 张参考图全免**；4K 可用 `MiniMax-H3-Max`）、**Seedance 2.5**（Flash 720p `~$0.119/s` · CN 720p `~$0.156/s` · 自助真 4K `~$0.62/s`）、**GPT Image 2.6**（Flare `$0.009` / Sunburst `$0.012`）、**NanoBanana Pro / 2.1**（`$0.018–$0.0295`）、**HappyWan（Wan 4，`happywan`，多源跨站容灾）**（480P `$0.028/s` · 720P `$0.056/s` · 1080P `$0.112/s`，2–45 秒单次直出，原生音频 `$0`）、Wan 3.0、Grok Imagine Video 1.5（`$0.029/s` 起）。
+- **幂等防重扣 & 公开可靠性证明**：所有媒体 POST 接口原生支持 **`Idempotency-Key`** 请求头（24 小时重放 `$0` 零重复扣费）· 失败任务自动 `$0` 退回：[`GET /api/public/reliability`](https://modelpop.dev/api/public/reliability) · [90 天独立状态监控](https://modelpop-ai.github.io/status/) · [开源基准看板](https://modelpop-ai.github.io/benchmarks/)。
 
 ---
 
@@ -35,20 +35,32 @@
    - **Base URL**: `https://modelpop.dev/v1`
    - **API Key**: `sk-你的密钥`
 
-### 1. 免 Discord 调用 Midjourney (`midjourney-imagine`)
+### 1. 免 Discord 调用 Midjourney（同步 V8.2 & 异步四宫格）
 
 ```bash
-curl --fail-with-body --max-time 600 https://modelpop.dev/v1/images/generations \
+# 同步 V8.2（单次直出 4 张图：1K $0.18/次，--hd 2K $0.224/次）
+curl --fail-with-body --max-time 300 https://modelpop.dev/v1/images/generations \
   -H "Authorization: Bearer $MODELPOP_API_KEY" \
   -H "Content-Type: application/json" \
+  -H "Idempotency-Key: mj-v82-001" \
+  -d '{
+    "model": "midjourney-imagine-v8.2",
+    "prompt": "Minimalist Scandinavian architectural studio bathed in golden morning light, 35mm editorial photography --ar 16:9 --stylize 250"
+  }'
+
+# 异步四宫格（$0.045/组，提交后轮询 GET https://modelpop.dev/generations/<TASK_ID>）
+curl --fail-with-body https://modelpop.dev/generations \
+  -H "Authorization: Bearer $MODELPOP_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: mj-async-001" \
   -d '{
     "model": "midjourney-imagine",
-    "prompt": "Minimalist Scandinavian architectural studio bathed in golden morning light, 35mm editorial photography --ar 16:9 --stylize 250",
+    "prompt": "Minimalist Scandinavian architectural studio bathed in golden morning light, 35mm editorial photography --ar 16:9",
     "n": 1
   }'
 ```
 
-*(提示：Midjourney 池化渲染通常需要 3–9 分钟，请设置客户端超时 ≥ 600 秒、保持 `"n": 1`，并及时保存返回的图片链接，链接有效期约 24 小时。完整中文教程：[2026 免 Discord Midjourney API 价格与接入指南](https://modelpop.dev/zh-CN/blog/midjourney-api-without-discord-pricing-2026))*
+*(提示：同步 `midjourney-imagine-v7` 为 1K 且不支持 `--hd`/`--cref`/`--stop`；完整中文教程：[2026 免 Discord Midjourney API 价格与接入指南](https://modelpop.dev/zh-CN/blog/midjourney-api-without-discord-pricing-2026))*
 
 ### 2. Python OpenAI SDK 接入示例
 
@@ -92,5 +104,6 @@ console.log(res.data.video.url);
 - **2026 好用便宜的 AI API 网站完整指南**：[https://modelpop.dev/zh-CN/blog/best-cheap-ai-api-gateway-2026](https://modelpop.dev/zh-CN/blog/best-cheap-ai-api-gateway-2026)
 - **实时价格目录**：[https://modelpop.dev/zh-CN/pricing](https://modelpop.dev/zh-CN/pricing)
 - **中文技术文档**：[https://modelpop.dev/docs/zh/](https://modelpop.dev/docs/zh/)
+- **官方 Agent Skills & 生态插件**：[modelpop-ai/skills](https://github.com/modelpop-ai/skills)（`npx skills add modelpop-ai/skills`）· [modelpop-mcp-server](https://github.com/modelpop-ai/modelpop-mcp-server) · [comfyui-modelpop](https://github.com/modelpop-ai/comfyui-modelpop) · [n8n-nodes-modelpop](https://github.com/modelpop-ai/n8n-nodes-modelpop)
 - **第三方社区档案**：[AlternativeTo](https://alternativeto.net/software/modelpop-ai/about/) · [SaaSHub](https://www.saashub.com/modelpop-ai-alternatives) · [Medium](https://medium.com/@modelpopdev) · [Hashnode](https://modelpopai.hashnode.dev) · [稀土掘金](https://juejin.cn/user/1721152311132746)
 - **技术与账单支持**：`support@modelpop.dev`

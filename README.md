@@ -9,7 +9,7 @@
 - **Base URL:** `https://modelpop.dev/v1` (Anthropic `/v1/messages`, Gemini `/v1beta/models/...`, MiniMax `/v2/video_generation`)
 - **Authentication:** `Authorization: Bearer <MODELPOP_API_KEY>` (or `x-api-key` for `/v1/messages`, `x-goog-api-key` for `/v1beta/models/...`)
 - **Billing:** One-time prepaid USD credit packs starting from **`$5`** (`$5`, `$20`, `$50`, `$100`; `1 USD = 500,000 credits`) via Creem Merchant of Record (**Visa, Mastercard, AMEX, Apple Pay, Google Pay & Alipay**). Zero monthly subscription, `0%` top-up fee, non-expiring credits.
-- **Reliability & Privacy:** Automatic `$0` refund on failed media generation jobs (live ledger proof: [`/api/public/reliability`](https://modelpop.dev/api/public/reliability) · [90-Day Independent Status](https://modelpop-ai.github.io/status/)) · No gateway media archiving or model training · Optional Enterprise ZDR routing & DPA · Mandatory automated content safety moderation ([AUP](https://modelpop.dev/aup)).
+- **Reliability & Privacy:** Native `Idempotency-Key` header on all media POSTs (`24h` cached replay at `$0` duplicate charge) · Automatic `$0` refund on failed media generation jobs (live ledger proof: [`/api/public/reliability`](https://modelpop.dev/api/public/reliability) · [90-Day Independent Status](https://modelpop-ai.github.io/status/)) · No gateway media archiving or model training · Optional Enterprise ZDR routing & DPA · Mandatory automated content safety moderation ([AUP](https://modelpop.dev/aup)).
 
 ---
 
@@ -131,6 +131,7 @@ Iterate motion cheaply on `seedance-2.5-flash` (`~$0.119/s` at 720p, `~$0.594/5s
 curl -X POST https://modelpop.dev/v1/videos \
   -H "Authorization: Bearer $MODELPOP_API_KEY" \
   -H "Content-Type: application/json" \
+  -H "Idempotency-Key: seedance-shot-001" \
   -d '{
     "model": "seedance-2.5-flash",
     "prompt": "Commercial macro tracking shot of espresso crema pouring into a crystal glass, warm rim light, 24fps",
@@ -215,7 +216,9 @@ examples/
 
 - **Website:** [https://modelpop.dev](https://modelpop.dev)
 - **Daily Open-Source Pricing Tracker:** [modelpop-ai/benchmarks](https://github.com/modelpop-ai/benchmarks) · [Hugging Face Space](https://huggingface.co/spaces/modelpop-ai/multimodal-ai-api-pricing-2026) · [Hugging Face Dataset](https://huggingface.co/datasets/modelpop-ai/multimodal-ai-api-pricing-2026)
+- **Official Agent Skills (`npx skills add modelpop-ai/skills`):** [modelpop-ai/skills](https://github.com/modelpop-ai/skills) (Claude Code, Cursor, Codex & Antigravity `SKILL.md` + live pricing script)
 - **Official MCP Server (Claude Code / Cursor / Claude Desktop):** [modelpop-ai/modelpop-mcp-server](https://github.com/modelpop-ai/modelpop-mcp-server) · [Glama Verified](https://glama.ai/mcp/servers/modelpop-ai/modelpop-mcp-server) · Remote HTTP `https://modelpop.dev/mcp`
+- **Official ComfyUI & n8n Integrations:** [comfyui-modelpop](https://github.com/modelpop-ai/comfyui-modelpop) · [n8n-nodes-modelpop](https://github.com/modelpop-ai/n8n-nodes-modelpop)
 - **Audited Comparison Guides:** [ModelPop vs fal.ai](https://modelpop.dev/blog/modelpop-vs-fal-ai-video-image-api-2026) · [ModelPop vs Kie.ai / PiAPI / AIMLAPI](https://modelpop.dev/blog/modelpop-vs-kie-ai-piapi-aimlapi-2026) · [Avoid Monthly Credit Subscriptions](https://modelpop.dev/blog/why-ai-video-saas-should-avoid-monthly-credit-subscriptions-2026) · [Best Cheap AI API Gateway (2026)](https://modelpop.dev/blog/best-cheap-ai-api-gateway-2026)
 - **Live Pricing & Model Catalog:** [https://modelpop.dev/pricing](https://modelpop.dev/pricing) · [Interactive Calculator](https://modelpop.dev/calculator)
 - **Documentation & OpenAPI Spec:** [https://modelpop.dev/docs/](https://modelpop.dev/docs/) · [openapi.json](https://modelpop.dev/docs/openapi.json) · [llms.txt](https://modelpop.dev/llms.txt)
