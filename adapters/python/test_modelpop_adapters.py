@@ -191,6 +191,37 @@ class ModelPopAdaptersTests(unittest.TestCase):
             client.generate_video(model="MiniMax-H3", prompt="test", duration=5)
         self.assertEqual(ctx.exception.task_id, "vid_err")
 
+    def test_magi2_aliases_and_strict_guards(self) -> None:
+        self.assertEqual(resolve_model_id("fal-ai/magi-2"), "magi-2")
+        self.assertEqual(resolve_model_id("fal-ai/magi-2/image-to-video"), "magi-2")
+        self.assertEqual(resolve_model_id("sand-ai/magi-2"), "magi-2")
+
+        self.assertEqual(
+            build_unified_video_body(
+                "magi-2",
+                prompt="Rain-slicked Taipei night market wok chef",
+                image_url="https://example.com/start.png",
+                duration="6s",
+                ratio="16:9",
+            ),
+            {
+                "model": "magi-2",
+                "prompt": "Rain-slicked Taipei night market wok chef",
+                "duration": 6,
+                "seconds": "6",
+                "resolution": "1080P",
+                "ratio": "16:9",
+                "generate_audio": True,
+                "images": [{"url": "https://example.com/start.png", "role": "first_frame"}],
+            },
+        )
+        for bad_dur in (-1, 3, 31, 5.5, "5.5s", True):
+            with self.assertRaises(ValueError):
+                build_unified_video_body("magi-2", prompt="x", duration=bad_dur)
+        for bad_url in ("data:image/png;base64,AAA", "DATA:image/png;base64,AAA", "http://example.com/a.png"):
+            with self.assertRaises(ValueError):
+                build_unified_video_body("magi-2", prompt="x", duration=6, image_url=bad_url)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -196,3 +196,35 @@ test('generateVideo throws ModelPopError when task fails (auto-refunded to $0)',
     (err) => err instanceof ModelPopError && err.taskId === 'vid_fail' && /Safety check/.test(err.message)
   )
 })
+
+test('magi-2 aliases & sandai video builder enforce 1080P, 4-30s int, generate_audio & strict https://', () => {
+  assert.equal(resolveModelId('fal-ai/magi-2'), 'magi-2')
+  assert.equal(resolveModelId('fal-ai/magi-2/image-to-video'), 'magi-2')
+  assert.equal(resolveModelId('sand-ai/magi-2'), 'magi-2')
+
+  assert.deepEqual(
+    buildUnifiedVideoBody('magi-2', {
+      prompt: 'Rain-slicked Taipei night market wok chef',
+      imageUrl: 'https://example.com/start.png',
+      duration: '6s',
+      ratio: '16:9',
+    }),
+    {
+      model: 'magi-2',
+      prompt: 'Rain-slicked Taipei night market wok chef',
+      duration: 6,
+      seconds: '6',
+      resolution: '1080P',
+      ratio: '16:9',
+      generate_audio: true,
+      images: [{ url: 'https://example.com/start.png', role: 'first_frame' }],
+    }
+  )
+
+  for (const badDur of [-1, 3, 31, 5.5, '5.5s', true]) {
+    assert.throws(() => buildUnifiedVideoBody('magi-2', { prompt: 'x', duration: badDur }), /4 and 30/)
+  }
+  for (const badUrl of ['data:image/png;base64,AAA', 'DATA:image/png;base64,AAA', 'http://example.com/a.png']) {
+    assert.throws(() => buildUnifiedVideoBody('magi-2', { prompt: 'x', duration: 6, imageUrl: badUrl }), /https:\/\//)
+  }
+})
