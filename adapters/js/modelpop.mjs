@@ -3,6 +3,7 @@
  * for `@fal-ai/client` (`fal.subscribe`) and `replicate` (`replicate.run`).
  *
  * Verified directly against ModelPop AI's live `openai_video` task plugins:
+ * - Sand AI (`magi-2`): integer `duration` (`4–30`, no `-1`), `1080P`, `ratio`, `generate_audio`, `images: [{url, role}]` (public `https://` only)
  * - Seedance (`seedance-2.5*`, `seedance-2.0*`): `seconds`, `size`, `images[]`, `input_reference`, `metadata.{resolution,ratio}`
  * - Wan (`wan3.0-video*`): `duration`, `resolution` (uppercase `720P`), `ratio`, `images[]`
  * - Grok (`grok-imagine-video-1.5`): `duration`, `resolution` (lowercase `720p`), `aspect_ratio`, `input_reference`
@@ -15,6 +16,15 @@
 export const DEFAULT_BASE_URL = 'https://modelpop.dev'
 
 export const MODEL_ALIASES = Object.freeze({
+  // Sand AI Magi-2 (Video — native 1080P synchronized audio, 4–30s, 28% off fal.ai)
+  'fal-ai/magi-2': 'magi-2',
+  'fal-ai/magi-2/text-to-video': 'magi-2',
+  'fal-ai/magi-2/image-to-video': 'magi-2',
+  'fal-ai/sand-ai/magi-2': 'magi-2',
+  'sand-ai/magi-2': 'magi-2',
+  'sandai/magi-2': 'magi-2',
+  'magi2': 'magi-2',
+
   // Seedance 2.5 / 2.0 (Video)
   'fal-ai/bytedance/seedance/v2.5/text-to-video': 'seedance-2.5',
   'fal-ai/bytedance/seedance/v2.5/image-to-video': 'seedance-2.5',
@@ -121,6 +131,7 @@ export function isImageModel(model) {
 
 function detectVideoFamily(canonicalModel) {
   const lower = canonicalModel.toLowerCase()
+  if (lower === 'magi-2' || lower.startsWith('magi-')) return 'sandai'
   if (lower === 'happywan') return 'happywan'
   if (lower.includes('seedance')) return 'doubao'
   if (lower.startsWith('wan')) return 'alibaba'
@@ -145,6 +156,33 @@ export function buildUnifiedVideoBody(canonicalModel, { prompt, imageUrl, durati
   const family = detectVideoFamily(canonicalModel)
   const normDuration = normalizeDuration(duration)
   const cleanExtra = { ...extra }
+
+  if (family === 'sandai') {
+    const dur = normDuration !== undefined ? normDuration : 6
+    if (typeof duration === 'boolean' || !Number.isInteger(dur) || dur < 4 || dur > 30) {
+      throw new Error(
+        `Sand AI Magi-2 (${canonicalModel}) requires an integer duration between 4 and 30 seconds (got ${duration}; fractional durations and -1 are not supported).`
+      )
+    }
+    const cleanImg = imageUrl ? String(imageUrl).trim() : ''
+    if (cleanImg && !/^https:\/\//i.test(cleanImg)) {
+      throw new Error(
+        'Sand AI Magi-2 requires public https:// image URLs (inline data: URIs and non-HTTPS URLs are not supported).'
+      )
+    }
+    const { generate_audio: audioOpt, ...restExtra } = cleanExtra
+    return {
+      model: canonicalModel,
+      prompt,
+      duration: dur,
+      seconds: String(dur),
+      resolution: '1080P',
+      ...(ratio && ratio !== 'auto' && ratio !== 'adaptive' ? { ratio } : {}),
+      generate_audio: typeof audioOpt === 'boolean' ? audioOpt : true,
+      ...(cleanImg ? { images: [{ url: cleanImg, role: 'first_frame' }] } : {}),
+      ...restExtra,
+    }
+  }
 
   if (family === 'doubao') {
     const resLower = resolution ? String(resolution).trim().toLowerCase() : undefined

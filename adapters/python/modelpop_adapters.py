@@ -2,6 +2,7 @@
 for `fal_client.subscribe(...)` and `replicate.run(...)`.
 
 Verified directly against ModelPop AI's live `openai_video` task plugins:
+- Sand AI (`magi-2`): integer `duration` (`4–30`, no `-1`), `1080P`, `ratio`, `generate_audio`, `images: [{url, role}]` (public `https://` only)
 - Seedance (`seedance-2.5*`, `seedance-2.0*`): `seconds`, `size`, `images[]`, `input_reference`, `metadata.{resolution,ratio}`
 - Wan (`wan3.0-video*`): `duration`, `resolution` (uppercase `720P`), `ratio`, `images[]`
 - Grok (`grok-imagine-video-1.5`): `duration`, `resolution` (lowercase `720p`), `aspect_ratio`, `input_reference`
@@ -25,6 +26,14 @@ from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 DEFAULT_BASE_URL = "https://modelpop.dev"
 
 MODEL_ALIASES: Dict[str, str] = {
+    # Sand AI Magi-2 (Video — native 1080P synchronized audio, 4–30s, 28% off fal.ai)
+    "fal-ai/magi-2": "magi-2",
+    "fal-ai/magi-2/text-to-video": "magi-2",
+    "fal-ai/magi-2/image-to-video": "magi-2",
+    "fal-ai/sand-ai/magi-2": "magi-2",
+    "sand-ai/magi-2": "magi-2",
+    "sandai/magi-2": "magi-2",
+    "magi2": "magi-2",
     # Seedance 2.5 / 2.0 (Video)
     "fal-ai/bytedance/seedance/v2.5/text-to-video": "seedance-2.5",
     "fal-ai/bytedance/seedance/v2.5/image-to-video": "seedance-2.5",
@@ -137,6 +146,8 @@ def is_image_model(model: str) -> bool:
 
 def _detect_video_family(canonical_model: str) -> str:
     lower = canonical_model.lower()
+    if lower == "magi-2" or lower.startswith("magi-"):
+        return "sandai"
     if lower == "happywan":
         return "happywan"
     if "seedance" in lower:
@@ -177,6 +188,36 @@ def build_unified_video_body(
     family = _detect_video_family(canonical_model)
     norm_dur = _normalize_duration(duration)
     clean_extra = dict(extra or {})
+
+    if family == "sandai":
+        if isinstance(duration, bool):
+            raise ValueError(f"Sand AI Magi-2 ({canonical_model}) requires an integer duration between 4 and 30 seconds.")
+        dur = 6 if norm_dur is None else norm_dur
+        if not isinstance(dur, int) or dur < 4 or dur > 30:
+            raise ValueError(
+                f"Sand AI Magi-2 ({canonical_model}) requires an integer duration between 4 and 30 seconds "
+                f"(got {duration!r}; fractional durations and -1 are not supported)."
+            )
+        clean_img = str(image_url or "").strip()
+        if clean_img and not clean_img.lower().startswith("https://"):
+            raise ValueError(
+                "Sand AI Magi-2 requires public https:// image URLs (inline data: URIs and non-HTTPS URLs are not supported)."
+            )
+        audio_opt = clean_extra.pop("generate_audio", True)
+        payload = {
+            "model": canonical_model,
+            "prompt": prompt,
+            "duration": dur,
+            "seconds": str(dur),
+            "resolution": "1080P",
+            "generate_audio": bool(audio_opt) if isinstance(audio_opt, bool) else True,
+        }
+        if ratio and ratio.lower() not in ("auto", "adaptive"):
+            payload["ratio"] = ratio
+        if clean_img:
+            payload["images"] = [{"url": clean_img, "role": "first_frame"}]
+        payload.update(clean_extra)
+        return payload
 
     if family == "doubao":
         res_lower = resolution.strip().lower() if resolution else None
