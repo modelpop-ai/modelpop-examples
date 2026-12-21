@@ -7,7 +7,7 @@
   native 4K ~$0.622/s, ~$0.93 for 5s reference video + 5s 720p output).
 
 Both run behind ONE ModelPop AI API key, ONE unified `POST /v1/videos` endpoint,
-and automatic $0 refunds on failed renders (https://modelpop.dev/api/public/reliability).
+and automatic $0 refunds on failed renders: https://modelpop.dev/api/public/reliability
 
 Full comparison:
 https://modelpop.dev/blog/happywan-vs-seedance-2-5-video-api-pricing-comparison-2026

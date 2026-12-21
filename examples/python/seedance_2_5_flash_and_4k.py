@@ -6,7 +6,7 @@
   720p ~$0.156/s ($7.2/1M), 1080p ~$0.384/s ($7.9/1M), and self-serve verified native 4K
   (3840x2160 H.264 38.7 Mbps + AAC) at ~$0.62/s (~$2.51/4s, ~$3.11/5s; $3.2/1M tokens).
 - Unified endpoint: POST https://modelpop.dev/v1/videos + GET /v1/videos/{task_id}
-- Automatic $0 refund on moderation-blocked or failed jobs (https://modelpop.dev/api/public/reliability).
+- Automatic $0 refund on moderation-blocked or failed jobs — https://modelpop.dev/api/public/reliability
 
 Full comparisons & docs:
   https://modelpop.dev/blog/cheapest-ai-video-generation-api-2026

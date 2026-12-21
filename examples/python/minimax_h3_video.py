@@ -6,7 +6,7 @@
   first 5 reference images free, +$0.032 per extra image >5.)
 - Submit endpoint: POST https://modelpop.dev/v2/video_generation
 - Poll endpoint:   GET  https://modelpop.dev/v2/query/video_generation/{task_id}
-- Failure policy:  Automatic $0 refund on failed jobs (https://modelpop.dev/api/public/reliability).
+- Failure policy:  Automatic $0 refund on failed jobs — https://modelpop.dev/api/public/reliability
 
 Full guide & pricing table:
   https://modelpop.dev/blog/how-to-use-minimax-h3-api
