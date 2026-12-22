@@ -6,7 +6,7 @@
 
 **ModelPop AI** 是一个面向全球与中文开发者的独立多模态 AI API 聚合网关，完全兼容 OpenAI (`/v1`)、Anthropic (`/v1/messages`) 与 Gemini 协议。只需一个账号与一把 Key，即可统一调用持续扩充的旗舰文本、图像与视频模型：
 
-- **旗舰文本与编程模型**：`gpt-6.3-astra`（`$1.80/$9.00/$0.09` per 1M，比官价低 77.5%）、Claude Opus/Sonnet 5.5、Gemini 4 Argon、DeepSeek V4、Grok 4.7 —— 可直接作为 **Claude Code / Cursor / Cline / Codex / Dify / NextChat** 的稳定省钱中转。
+- **旗舰文本与编程模型**：`gpt-6.3-astra`（`$1.80/$9.00/$0.09` per 1M，比官价低 77.5%）、**`claude-opus-5-6`**（Anthropic 12 月最新旗舰，1M 上下文 / 128K 输出 / 常驻自适应思考，`$1.25/$6.25`，比官价省 69%）、Claude Opus/Sonnet 5.5、Gemini 4 Argon、DeepSeek V4、Grok 4.7 —— 可直接作为 **Claude Code / Cursor / Cline / Codex / Dify / NextChat** 的稳定省钱中转。
 - **免 Discord Midjourney REST API（全系 3 款模型）**：
   - `midjourney-imagine`（异步四宫格）：固定 **$0.045 / 组四宫格**（4 张图，`$10` 可生成 222 组共 888 张图）；
   - `midjourney-imagine-v8.2`（同步旗舰 V8.2）：单次直出 4 张独立高清图，**`$0.18/次`**（1K，`$0.045/张 × 4`）或 **`$0.224/次`**（`--hd` 原生 2K，`$0.056/张 × 4`）；
