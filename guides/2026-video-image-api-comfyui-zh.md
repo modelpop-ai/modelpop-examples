@@ -128,7 +128,7 @@ curl -sS https://modelpop.dev/v1/images/edits \
    - 原生支持把画布上的 `LoadImage` 节点直接拉 `IMAGE` 线进生图编辑（二进制 PNG multipart 直传 `/v1/images/edits`），启动时自动拉 `/api/pricing` 动态发现新模型并带 `custom_model_id` 输入框：
    - GitHub：`https://github.com/modelpop-ai/comfyui-modelpop`
 2. **Claude Code / Cursor / Codex 官方 Agent Skill（一行安装）**
-   - 装完后 Agent 自动掌握全站 50 款模型的实时报价、协议参数约束与 `Idempotency-Key` 规范，不再瞎编旧字段：
+   - 装完后 Agent 自动掌握全站前沿多模态模型的实时报价、协议参数约束与 `Idempotency-Key` 规范，不再瞎编旧字段：
    - 安装命令：`npx skills add modelpop-ai/skills`（仓库：`https://github.com/modelpop-ai/skills`）
 3. **免安装 Hosted Remote HTTP MCP**
    - 直接一行接入 Claude Code / Cursor：`https://modelpop.dev/mcp`（无需本地装 Node.js，也提供本地包 `npx -y modelpop-mcp-server`）。
@@ -139,7 +139,7 @@ curl -sS https://modelpop.dev/v1/images/edits \
 
 ## 五、坦诚说明：哪些团队不适合用？
 
-- **需要 `$0` 免费额度试玩的用户**：ModelPop AI 不提供公开免费水龙头或注册赠金，最低 **`$5` 一次性预付起充**（`$5 / $20 / $50 / $100`，通过 **Waffo Pancake Merchant of Record** 结算，支持**微信支付 WeChat Pay、支付宝 Alipay**、Apple Pay、Google Pay 与 Visa/Mastercard 信用卡等 18 种全球及本地支付方式，无月卡、余额永不过期、14 天内未使用余额可退）。
+- **需要 `$0` 免费额度试玩的用户**：ModelPop AI 不提供公开免费水龙头或注册赠金，最低 **`$5` 一次性预付起充**（`$5 / $20 / $50 / $100`，通过 **Waffo Pancake Merchant of Record** 结算，支持**微信支付 WeChat Pay、支付宝 Alipay**、Apple Pay、Google Pay 与 Visa/Mastercard 信用卡等 18 种全球及本地支付方式，无月卡、余额永不过期；已消耗的 API 额度不可退，仅剩余未消耗余额 14 天内可原路核退）。
 - **强制要求官方直签 HIPAA / SOC 2 Type II 的大型机构**：请直接采购 Azure / Vertex / Bedrock 等超大规模云厂商直签通道；普通开发者与出海团队若需企业级 ZDR 路由或正式 DPA，可发邮件至 `hi@modelpop.dev`。
 
 如果你在接入 `Seedance 2.5`、`MiniMax-H3`、`HappyWan` 或 ComfyUI 工作流时踩过其他协议或并发坑，欢迎在评论区交流，或者直接到 `https://github.com/modelpop-ai/modelpop-examples/discussions` 提讨论。
