@@ -93,7 +93,7 @@ if __name__ == "__main__":
 2. **HappyWan 视频编辑/续写按「输入秒 + 输出秒」计费**：例如把 5 秒原片编辑成 5 秒新片，按 `10s` 透明计费；纯文生/图生只按输出秒计费；
 3. **不想写代码先看实时报价与效果？** 直接打开免登录可预览报价的浏览器工作台 **[ModelPop AI Studio 在线创作](https://modelpop.dev/zh-CN/studio?tab=video&model=happywan)**；
 4. **把视频与生图直接接进 Claude Code / Cursor / Codex**：
-   - **官方托管 Remote HTTP MCP（`v1.1.8`，mcptry `100/100` #1）**：
+   - **官方托管 Remote HTTP MCP（`v1.1.10`，mcptry `100/100` #1）**：
      ```bash
      claude mcp add --transport http modelpop https://modelpop.dev/mcp --header "Authorization: Bearer $MODELPOP_API_KEY"
      ```

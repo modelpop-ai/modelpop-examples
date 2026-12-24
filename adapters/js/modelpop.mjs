@@ -23,6 +23,21 @@ export const MODEL_ALIASES = Object.freeze({
   'meta/muse-video-2.0': 'muse-video-2',
   'muse-video-2.0': 'muse-video-2',
 
+  // ByteDance Seedance 2.6 & 2.6-Flash (Video — 4K + full Omni-Ref, 4–30s, 3-tier redundant)
+  'fal-ai/bytedance/seedance/v2.6/text-to-video': 'seedance-2.6',
+  'fal-ai/bytedance/seedance/v2.6/image-to-video': 'seedance-2.6',
+  'fal-ai/seedance-2.6': 'seedance-2.6',
+  'bytedance/seedance-2.6': 'seedance-2.6',
+  'fal-ai/seedance-2.6-flash': 'seedance-2.6-flash',
+  'bytedance/seedance-2.6-flash': 'seedance-2.6-flash',
+
+  // Kling 4.5 Preview (Video — 1080P 4–45s continuous shots + stereo audio, 2-tier redundant)
+  'fal-ai/kling-video/v4.5/text-to-video': 'kling-4.5-preview',
+  'fal-ai/kling-video/v4.5/image-to-video': 'kling-4.5-preview',
+  'fal-ai/kling-4.5': 'kling-4.5-preview',
+  'kling/kling-4.5-preview': 'kling-4.5-preview',
+  'kling-4.5': 'kling-4.5-preview',
+
   // Sand AI Magi-2 (Video — native 1080P synchronized audio, 4–30s, 28% off fal.ai)
   'fal-ai/magi-2': 'magi-2',
   'fal-ai/magi-2/text-to-video': 'magi-2',
@@ -136,9 +151,26 @@ export function isImageModel(model) {
   return IMAGE_MODEL_PATTERNS.some((re) => re.test(canonical))
 }
 
+export const ASYNC_QUEUE_VIDEO_MODELS = new Set([
+  'muse-video-2',
+  'seedance-2.6',
+  'seedance-2.6-flash',
+  'kling-4.5-preview',
+])
+
+export function defaultVideoTimeoutMs(model) {
+  const canonical = resolveModelId(model).toLowerCase()
+  if (ASYNC_QUEUE_VIDEO_MODELS.has(canonical) || canonical.includes('kling-4.5') || canonical.includes('kling4.5')) {
+    return 1_260_000 // 21 min for async production render queues
+  }
+  return 600_000
+}
+
 function detectVideoFamily(canonicalModel) {
   const lower = canonicalModel.toLowerCase()
   if (lower.includes('muse-video-2')) return 'muse2'
+  if (lower === 'seedance-2.6' || lower === 'seedance-2.6-flash') return 'seedance26'
+  if (lower.includes('kling-4.5') || lower.includes('kling4.5')) return 'kling45'
   if (lower === 'magi-2' || lower.startsWith('magi-')) return 'sandai'
   if (lower === 'happywan') return 'happywan'
   if (lower.includes('seedance')) return 'doubao'
@@ -216,6 +248,108 @@ export function buildUnifiedVideoBody(canonicalModel, { prompt, imageUrl, durati
       ...(refs.length > 0 ? { images: refs } : {}),
       ...(videos.length > 0 ? { videos } : {}),
       ...(audios.length > 0 ? { audios } : {}),
+      ...restExtra,
+    }
+  }
+
+  if (family === 'seedance26') {
+    const isFlash = canonicalModel.toLowerCase() === 'seedance-2.6-flash'
+    const maxImgs = isFlash ? 10 : 30
+    const maxVids = isFlash ? 5 : 10
+    const maxAuds = isFlash ? 5 : 10
+    const dur = normDuration !== undefined ? normDuration : 5
+    if (typeof duration === 'boolean' || !Number.isInteger(dur) || dur < 4 || dur > 30) {
+      throw new Error(`${canonicalModel} requires an integer duration between 4 and 30 seconds (got ${duration}; auto/-1 is not supported).`)
+    }
+    const normRes = resolution ? String(resolution).trim().toLowerCase() : '720p'
+    const allowedRes = isFlash ? ['720p', '1080p'] : ['720p', '1080p', '4k']
+    if (!allowedRes.includes(normRes)) {
+      throw new Error(`${canonicalModel} supports ${allowedRes.join('/')} only (got ${resolution}).`)
+    }
+    const cleanImg = imageUrl ? String(imageUrl).trim() : ''
+    const {
+      last_frame: lastFrameOpt,
+      last_frame_url: lastFrameUrlOpt,
+      images: refImgsOpt,
+      reference_images: refImgsAlias,
+      videos: vidsOpt,
+      video_urls: vidsAlias,
+      audios: audsOpt,
+      audio_urls: audsAlias,
+      generate_audio: audioOpt,
+      ...restExtra
+    } = cleanExtra
+    if (audioOpt === false) {
+      throw new Error(`${canonicalModel} always generates native stereo audio (generate_audio=false is not supported).`)
+    }
+    const lastFrame = String(lastFrameOpt || lastFrameUrlOpt || '').trim()
+    const refs = [...new Set([...(Array.isArray(refImgsOpt) ? refImgsOpt : []), ...(Array.isArray(refImgsAlias) ? refImgsAlias : [])].map((u) => String(u || '').trim()).filter(Boolean))]
+    const videos = [...new Set([...(Array.isArray(vidsOpt) ? vidsOpt : []), ...(Array.isArray(vidsAlias) ? vidsAlias : [])].map((u) => String(u || '').trim()).filter(Boolean))]
+    const audios = [...new Set([...(Array.isArray(audsOpt) ? audsOpt : []), ...(Array.isArray(audsAlias) ? audsAlias : [])].map((u) => String(u || '').trim()).filter(Boolean))]
+    if (lastFrame && !cleanImg) throw new Error(`${canonicalModel} requires imageUrl (first_frame) whenever last_frame is set.`)
+    if (lastFrame && (refs.length > 0 || videos.length > 0)) {
+      throw new Error(`${canonicalModel} does not allow mixing first/last frame with reference images or videos.`)
+    }
+    for (const candidate of [cleanImg, lastFrame, ...refs, ...videos, ...audios]) {
+      if (candidate && !/^https:\/\//i.test(candidate)) {
+        throw new Error(`${canonicalModel} requires public https:// media URLs.`)
+      }
+    }
+    if (videos.length > maxVids) throw new Error(`${canonicalModel} supports at most ${maxVids} reference videos.`)
+    if (audios.length > maxAuds) throw new Error(`${canonicalModel} supports at most ${maxAuds} reference audios.`)
+    const body = {
+      model: canonicalModel,
+      prompt,
+      duration: dur,
+      seconds: String(dur),
+      resolution: normRes,
+      ...(ratio && ratio !== 'auto' ? { aspect_ratio: ratio } : {}),
+      ...restExtra,
+    }
+    if (lastFrame) {
+      body.first_frame = cleanImg
+      body.last_frame = lastFrame
+    } else if (cleanImg || refs.length > 0) {
+      const allImgs = [...new Set([cleanImg, ...refs].filter(Boolean))]
+      if (allImgs.length > maxImgs) throw new Error(`${canonicalModel} supports at most ${maxImgs} reference images.`)
+      body.images = allImgs
+    }
+    if (videos.length > 0) body.videos = videos
+    if (audios.length > 0) body.audios = audios
+    return body
+  }
+
+  if (family === 'kling45') {
+    if (String(prompt || '').trim().length > 2500) {
+      throw new Error(`Kling 4.5 Preview (${canonicalModel}) prompt must be at most 2500 characters.`)
+    }
+    const dur = normDuration !== undefined ? normDuration : 5
+    if (typeof duration === 'boolean' || !Number.isInteger(dur) || dur < 4 || dur > 45) {
+      throw new Error(`Kling 4.5 Preview (${canonicalModel}) requires an integer duration between 4 and 45 seconds (got ${duration}).`)
+    }
+    if (resolution && String(resolution).trim().toUpperCase() !== '1080P') {
+      throw new Error(`Kling 4.5 Preview (${canonicalModel}) supports 1080P resolution only (got ${resolution}).`)
+    }
+    const cleanImg = imageUrl ? String(imageUrl).trim() : ''
+    const { last_frame: lastFrameOpt, last_frame_url: lastFrameUrlOpt, end_image_url: endImgOpt, videos: vidsOpt, video_urls: vidsAlias, audios: audsOpt, audio_urls: audsAlias, generate_audio: audioOpt, ...restExtra } = cleanExtra
+    if (audioOpt === false) throw new Error('Kling 4.5 Preview always generates native stereo audio.')
+    if ((Array.isArray(vidsOpt) && vidsOpt.length) || (Array.isArray(vidsAlias) && vidsAlias.length) || (Array.isArray(audsOpt) && audsOpt.length) || (Array.isArray(audsAlias) && audsAlias.length)) {
+      throw new Error('Kling 4.5 Preview does not support reference video or audio.')
+    }
+    const endImg = String(endImgOpt || lastFrameOpt || lastFrameUrlOpt || '').trim()
+    if (endImg && !cleanImg) throw new Error('Kling 4.5 Preview requires start_image_url (imageUrl) when end_image_url is set.')
+    for (const candidate of [cleanImg, endImg]) {
+      if (candidate && !/^https:\/\//i.test(candidate)) throw new Error('Kling 4.5 Preview requires public https:// image URLs.')
+    }
+    return {
+      model: canonicalModel,
+      prompt,
+      duration: dur,
+      seconds: String(dur),
+      resolution: '1080P',
+      ...(ratio && ratio !== 'auto' && ratio !== 'adaptive' ? { aspect_ratio: ratio } : {}),
+      ...(cleanImg ? { start_image_url: cleanImg } : {}),
+      ...(endImg ? { end_image_url: endImg } : {}),
       ...restExtra,
     }
   }
@@ -370,7 +504,7 @@ export function createModelPopClient(options = {}) {
   const baseUrl = (options.baseUrl ?? process.env.MODELPOP_BASE_URL ?? DEFAULT_BASE_URL).replace(/\/+$/, '')
   const fetchImpl = options.fetchImpl ?? globalThis.fetch
   const defaultPollIntervalMs = options.pollIntervalMs ?? 5000
-  const defaultTimeoutMs = options.timeoutMs ?? 600_000
+  const explicitDefaultTimeoutMs = options.timeoutMs
 
   if (typeof fetchImpl !== 'function') {
     throw new Error('ModelPop adapter requires global `fetch` (Node 18+) or `options.fetchImpl`')
@@ -418,11 +552,12 @@ export function createModelPopClient(options = {}) {
       ratio,
       onQueueUpdate,
       pollIntervalMs = defaultPollIntervalMs,
-      timeoutMs = defaultTimeoutMs,
+      timeoutMs,
       extra = {},
     } = params
 
     const canonicalModel = resolveModelId(model)
+    const effectiveTimeoutMs = timeoutMs ?? explicitDefaultTimeoutMs ?? defaultVideoTimeoutMs(canonicalModel)
     const body = buildUnifiedVideoBody(canonicalModel, {
       prompt,
       imageUrl: imageUrl ?? image_url,
@@ -443,7 +578,7 @@ export function createModelPopClient(options = {}) {
       throw new ModelPopError('Video submit response did not include a task id', { body: created })
     }
 
-    const deadline = Date.now() + timeoutMs
+    const deadline = Date.now() + effectiveTimeoutMs
     let latest = created
 
     while (true) {
@@ -476,7 +611,7 @@ export function createModelPopClient(options = {}) {
       }
 
       if (Date.now() >= deadline) {
-        throw new ModelPopError(`Timed out waiting for video task ${taskId} after ${timeoutMs}ms`, { taskId, body: latest })
+        throw new ModelPopError(`Timed out waiting for video task ${taskId} after ${effectiveTimeoutMs}ms`, { taskId, body: latest })
       }
 
       await sleep(pollIntervalMs)
@@ -499,11 +634,12 @@ export function createModelPopClient(options = {}) {
       response_format,
       onQueueUpdate,
       pollIntervalMs = defaultPollIntervalMs,
-      timeoutMs = defaultTimeoutMs,
+      timeoutMs,
       extra = {},
     } = params
 
     const canonicalModel = resolveModelId(model)
+    const effectiveTimeoutMs = timeoutMs ?? explicitDefaultTimeoutMs ?? defaultVideoTimeoutMs(canonicalModel)
 
     if (canonicalModel === 'midjourney-imagine') {
       const created = await requestJson('/generations', {
@@ -515,7 +651,7 @@ export function createModelPopClient(options = {}) {
       if (!taskId) {
         throw new ModelPopError('Midjourney async submit did not return task id', { body: created })
       }
-      const deadline = Date.now() + timeoutMs
+      const deadline = Date.now() + effectiveTimeoutMs
       let latest = created
       while (true) {
         const status = String(latest.status ?? 'SUBMITTED').toUpperCase()
@@ -597,7 +733,7 @@ export function createModelPopClient(options = {}) {
           response_format,
           onQueueUpdate: opts.onQueueUpdate,
           pollIntervalMs: opts.pollInterval ?? defaultPollIntervalMs,
-          timeoutMs: opts.timeoutMs ?? defaultTimeoutMs,
+          timeoutMs: opts.timeoutMs ?? explicitDefaultTimeoutMs,
           extra: rest,
         })
         return {
@@ -616,7 +752,7 @@ export function createModelPopClient(options = {}) {
         ratio: ratio ?? aspect_ratio,
         onQueueUpdate: opts.onQueueUpdate,
         pollIntervalMs: opts.pollInterval ?? defaultPollIntervalMs,
-        timeoutMs: opts.timeoutMs ?? defaultTimeoutMs,
+        timeoutMs: opts.timeoutMs ?? explicitDefaultTimeoutMs,
         extra: rest,
       })
 
@@ -645,7 +781,7 @@ export function createModelPopClient(options = {}) {
           size,
           n: n ?? num_outputs,
           pollIntervalMs: opts.pollIntervalMs ?? defaultPollIntervalMs,
-          timeoutMs: opts.timeoutMs ?? defaultTimeoutMs,
+          timeoutMs: opts.timeoutMs ?? explicitDefaultTimeoutMs,
           extra: { ...(aspect_ratio ? { aspect_ratio } : {}), ...rest },
         })
         return out.images.map((img) => img.url ?? img.b64_json).filter(Boolean)
@@ -660,7 +796,7 @@ export function createModelPopClient(options = {}) {
         resolution,
         ratio: ratio ?? aspect_ratio,
         pollIntervalMs: opts.pollIntervalMs ?? defaultPollIntervalMs,
-        timeoutMs: opts.timeoutMs ?? defaultTimeoutMs,
+        timeoutMs: opts.timeoutMs ?? explicitDefaultTimeoutMs,
         extra: rest,
       })
       return out.videoUrl

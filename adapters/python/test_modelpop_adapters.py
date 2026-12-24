@@ -6,6 +6,7 @@ from modelpop_adapters import (
     ModelPopClient,
     ModelPopError,
     build_unified_video_body,
+    default_video_timeout,
     resolve_model_id,
 )
 
@@ -260,6 +261,113 @@ class ModelPopAdaptersTests(unittest.TestCase):
             build_unified_video_body("muse-video-2", prompt="x", duration=5, resolution="1080P")
         with self.assertRaises(ValueError):
             build_unified_video_body("muse-video-2", prompt="x", duration=5, extra={"video_urls": ["http://x.com/v.mp4"]})
+
+    def test_default_video_timeout_async_queue_vs_fast(self) -> None:
+        self.assertEqual(default_video_timeout("muse-video-2"), 1260.0)
+        self.assertEqual(default_video_timeout("fal-ai/meta/muse-video-2"), 1260.0)
+        self.assertEqual(default_video_timeout("seedance-2.6"), 1260.0)
+        self.assertEqual(default_video_timeout("seedance-2.6-flash"), 1260.0)
+        self.assertEqual(default_video_timeout("kling-4.5-preview"), 1260.0)
+        self.assertEqual(default_video_timeout("fal-ai/kling-4.5"), 1260.0)
+        self.assertEqual(default_video_timeout("happywan"), 600.0)
+        self.assertEqual(default_video_timeout("magi-2"), 600.0)
+
+    def test_seedance_2_6_and_flash_contracts(self) -> None:
+        self.assertEqual(resolve_model_id("fal-ai/bytedance/seedance/v2.6/text-to-video"), "seedance-2.6")
+        self.assertEqual(resolve_model_id("bytedance/seedance-2.6-flash"), "seedance-2.6-flash")
+        self.assertEqual(
+            build_unified_video_body(
+                "seedance-2.6",
+                prompt="Follow camera movement in @Video1",
+                image_url="https://example.com/char.png",
+                duration="6s",
+                resolution="4K",
+                ratio="16:9",
+                extra={
+                    "reference_images": ["https://example.com/style.png"],
+                    "video_urls": ["https://example.com/motion.mp4"],
+                    "audio_urls": ["https://example.com/voice.mp3"],
+                },
+            ),
+            {
+                "model": "seedance-2.6",
+                "prompt": "Follow camera movement in @Video1",
+                "duration": 6,
+                "seconds": "6",
+                "resolution": "4k",
+                "aspect_ratio": "16:9",
+                "images": ["https://example.com/char.png", "https://example.com/style.png"],
+                "videos": ["https://example.com/motion.mp4"],
+                "audios": ["https://example.com/voice.mp3"],
+            },
+        )
+        with self.assertRaises(ValueError):
+            build_unified_video_body("seedance-2.6-flash", prompt="x", duration=5, resolution="4k")
+        with self.assertRaises(ValueError):
+            build_unified_video_body("seedance-2.6", prompt="x", duration=-1)
+        with self.assertRaises(ValueError):
+            build_unified_video_body("seedance-2.6", prompt="x", duration=5, extra={"generate_audio": False})
+        with self.assertRaises(ValueError):
+            build_unified_video_body(
+                "seedance-2.6",
+                prompt="x",
+                duration=5,
+                image_url="https://example.com/a.png",
+                extra={"last_frame": "https://example.com/b.png", "video_urls": ["https://example.com/v.mp4"]},
+            )
+
+    def test_kling_4_5_preview_contracts(self) -> None:
+        self.assertEqual(resolve_model_id("fal-ai/kling-video/v4.5/image-to-video"), "kling-4.5-preview")
+        self.assertEqual(resolve_model_id("kling-4.5"), "kling-4.5-preview")
+        self.assertEqual(
+            build_unified_video_body(
+                "kling-4.5-preview",
+                prompt="Continuous 15-second courtyard tracking shot",
+                image_url="https://example.com/start.png",
+                duration=15,
+                resolution="1080p",
+                ratio="16:9",
+                extra={"end_image_url": "https://example.com/end.png"},
+            ),
+            {
+                "model": "kling-4.5-preview",
+                "prompt": "Continuous 15-second courtyard tracking shot",
+                "duration": 15,
+                "seconds": "15",
+                "resolution": "1080P",
+                "aspect_ratio": "16:9",
+                "start_image_url": "https://example.com/start.png",
+                "end_image_url": "https://example.com/end.png",
+            },
+        )
+        with self.assertRaises(ValueError):
+            build_unified_video_body("kling-4.5-preview", prompt="a" * 2501, duration=10)
+        with self.assertRaises(ValueError):
+            build_unified_video_body("kling-4.5-preview", prompt="x", duration=46)
+        with self.assertRaises(ValueError):
+            build_unified_video_body("kling-4.5-preview", prompt="x", duration=10, resolution="720P")
+        with self.assertRaises(ValueError):
+            build_unified_video_body("kling-4.5-preview", prompt="x", duration=10, extra={"video_urls": ["https://example.com/v.mp4"]})
+        with self.assertRaises(ValueError):
+            build_unified_video_body("kling-4.5-preview", prompt="x", duration=10, extra={"end_image_url": "https://example.com/e.png"})
+
+    def test_async_midjourney_and_muse_fal_subscribe(self) -> None:
+        transport, calls = self._mock_transport(
+            [
+                (200, {"id": "mj_1", "status": "SUBMITTED"}),
+                (200, {"id": "mj_1", "status": "SUCCESS", "imageUrl": "https://modelpop.dev/v1/media/mj_1.png"}),
+                (200, {"id": "muse_1", "status": "completed", "video": {"url": "https://modelpop.dev/v1/media/muse_1.mp4"}}),
+            ]
+        )
+        client = ModelPopClient(api_key="sk-test", poll_interval=0.001, transport=transport)
+        mj_out = client.generate_image(model="midjourney-imagine", prompt="Brutalist library")
+        self.assertEqual(mj_out["images"], [{"url": "https://modelpop.dev/v1/media/mj_1.png"}])
+        muse_out = client.fal_subscribe(
+            "fal-ai/muse-video-2",
+            arguments={"prompt": "Mist over pines", "duration": 5, "resolution": "720P", "generate_audio": False},
+        )
+        self.assertEqual(muse_out["request_id"], "muse_1")
+        self.assertEqual(calls[2]["body"]["generate_audio"], False)
 
 
 if __name__ == "__main__":

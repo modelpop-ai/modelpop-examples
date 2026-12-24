@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildUnifiedVideoBody, createModelPopClient, resolveModelId, ModelPopError } from './modelpop.mjs'
+import { buildUnifiedVideoBody, createModelPopClient, defaultVideoTimeoutMs, resolveModelId, ModelPopError } from './modelpop.mjs'
 
 function makeMockFetch(routes) {
   const calls = []
@@ -263,4 +263,100 @@ test('muse-video-2 aliases & builder enforce 720P, 4-30s int, first/last frame, 
   assert.throws(() => buildUnifiedVideoBody('muse-video-2', { prompt: 'x', duration: -1 }), /4 and 30/)
   assert.throws(() => buildUnifiedVideoBody('muse-video-2', { prompt: 'x', duration: 5, resolution: '1080p' }), /720P/)
   assert.throws(() => buildUnifiedVideoBody('muse-video-2', { prompt: 'x', duration: 5, extra: { video_urls: ['http://x.com/v.mp4'] } }), /https:\/\//)
+})
+
+test('defaultVideoTimeoutMs returns 21-min (1260s) budget for async-queue video models and 10-min for fast models', () => {
+  assert.equal(defaultVideoTimeoutMs('muse-video-2'), 1_260_000)
+  assert.equal(defaultVideoTimeoutMs('fal-ai/meta/muse-video-2'), 1_260_000)
+  assert.equal(defaultVideoTimeoutMs('seedance-2.6'), 1_260_000)
+  assert.equal(defaultVideoTimeoutMs('seedance-2.6-flash'), 1_260_000)
+  assert.equal(defaultVideoTimeoutMs('kling-4.5-preview'), 1_260_000)
+  assert.equal(defaultVideoTimeoutMs('fal-ai/kling-4.5'), 1_260_000)
+  assert.equal(defaultVideoTimeoutMs('happywan'), 600_000)
+  assert.equal(defaultVideoTimeoutMs('magi-2'), 600_000)
+  assert.equal(defaultVideoTimeoutMs('MiniMax-H3'), 600_000)
+})
+
+test('seedance-2.6 / 2.6-flash aliases & builder enforce 4-30s int, 4K flagship-only, Omni-Ref & mutual exclusion', () => {
+  assert.equal(resolveModelId('fal-ai/bytedance/seedance/v2.6/text-to-video'), 'seedance-2.6')
+  assert.equal(resolveModelId('bytedance/seedance-2.6-flash'), 'seedance-2.6-flash')
+
+  assert.deepEqual(
+    buildUnifiedVideoBody('seedance-2.6', {
+      prompt: 'Follow camera movement in @Video1',
+      imageUrl: 'https://example.com/char.png',
+      duration: '6s',
+      resolution: '4K',
+      ratio: '16:9',
+      extra: {
+        reference_images: ['https://example.com/style.png'],
+        video_urls: ['https://example.com/motion.mp4'],
+        audio_urls: ['https://example.com/voice.mp3'],
+      },
+    }),
+    {
+      model: 'seedance-2.6',
+      prompt: 'Follow camera movement in @Video1',
+      duration: 6,
+      seconds: '6',
+      resolution: '4k',
+      aspect_ratio: '16:9',
+      images: ['https://example.com/char.png', 'https://example.com/style.png'],
+      videos: ['https://example.com/motion.mp4'],
+      audios: ['https://example.com/voice.mp3'],
+    }
+  )
+
+  assert.throws(() => buildUnifiedVideoBody('seedance-2.6-flash', { prompt: 'x', duration: 5, resolution: '4k' }), /720p\/1080p/)
+  assert.throws(() => buildUnifiedVideoBody('seedance-2.6', { prompt: 'x', duration: -1 }), /4 and 30/)
+  assert.throws(() => buildUnifiedVideoBody('seedance-2.6', { prompt: 'x', duration: 5, extra: { generate_audio: false } }), /stereo audio/)
+  assert.throws(
+    () => buildUnifiedVideoBody('seedance-2.6', { prompt: 'x', duration: 5, imageUrl: 'https://example.com/a.png', extra: { last_frame: 'https://example.com/b.png', video_urls: ['https://example.com/v.mp4'] } }),
+    /mixing/
+  )
+})
+
+test('kling-4.5-preview aliases & builder enforce 1080P, 4-45s, 2500-char limit & start/end frame guards', () => {
+  assert.equal(resolveModelId('fal-ai/kling-video/v4.5/image-to-video'), 'kling-4.5-preview')
+  assert.equal(resolveModelId('kling-4.5'), 'kling-4.5-preview')
+
+  assert.deepEqual(
+    buildUnifiedVideoBody('kling-4.5-preview', {
+      prompt: 'Continuous 15-second courtyard tracking shot',
+      imageUrl: 'https://example.com/start.png',
+      duration: 15,
+      resolution: '1080p',
+      ratio: '16:9',
+      extra: { end_image_url: 'https://example.com/end.png' },
+    }),
+    {
+      model: 'kling-4.5-preview',
+      prompt: 'Continuous 15-second courtyard tracking shot',
+      duration: 15,
+      seconds: '15',
+      resolution: '1080P',
+      aspect_ratio: '16:9',
+      start_image_url: 'https://example.com/start.png',
+      end_image_url: 'https://example.com/end.png',
+    }
+  )
+
+  assert.throws(() => buildUnifiedVideoBody('kling-4.5-preview', { prompt: 'a'.repeat(2501), duration: 10 }), /2500/)
+  assert.throws(() => buildUnifiedVideoBody('kling-4.5-preview', { prompt: 'x', duration: 46 }), /4 and 45/)
+  assert.throws(() => buildUnifiedVideoBody('kling-4.5-preview', { prompt: 'x', duration: 10, resolution: '720P' }), /1080P/)
+  assert.throws(() => buildUnifiedVideoBody('kling-4.5-preview', { prompt: 'x', duration: 10, extra: { video_urls: ['https://example.com/v.mp4'] } }), /reference video/)
+  assert.throws(() => buildUnifiedVideoBody('kling-4.5-preview', { prompt: 'x', duration: 10, extra: { end_image_url: 'https://example.com/e.png' } }), /start_image_url/)
+})
+
+test('fal.subscribe with muse-video-2 executes without default timeout reference errors', async () => {
+  const { fetchImpl, calls } = makeMockFetch([
+    { status: 200, body: { id: 'muse_42', status: 'completed', video: { url: 'https://modelpop.dev/v1/media/muse_42.mp4' } } },
+  ])
+  const client = createModelPopClient({ apiKey: 'sk-test', fetchImpl, pollIntervalMs: 1 })
+  const out = await client.fal.subscribe('fal-ai/muse-video-2', {
+    input: { prompt: 'Mist rolling over pine cliffs', duration: 5, resolution: '720P', aspect_ratio: '16:9', generate_audio: false },
+  })
+  assert.equal(out.requestId, 'muse_42')
+  assert.equal(calls[0].body.model, 'muse-video-2')
+  assert.equal(calls[0].body.generate_audio, false)
 })

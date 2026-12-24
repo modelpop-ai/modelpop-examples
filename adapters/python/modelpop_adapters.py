@@ -32,6 +32,19 @@ MODEL_ALIASES: Dict[str, str] = {
     "meta/muse-video-2": "muse-video-2",
     "meta/muse-video-2.0": "muse-video-2",
     "muse-video-2.0": "muse-video-2",
+    # ByteDance Seedance 2.6 & 2.6-Flash (Video — 4K + full Omni-Ref, 4–30s, 3-tier redundant)
+    "fal-ai/bytedance/seedance/v2.6/text-to-video": "seedance-2.6",
+    "fal-ai/bytedance/seedance/v2.6/image-to-video": "seedance-2.6",
+    "fal-ai/seedance-2.6": "seedance-2.6",
+    "bytedance/seedance-2.6": "seedance-2.6",
+    "fal-ai/seedance-2.6-flash": "seedance-2.6-flash",
+    "bytedance/seedance-2.6-flash": "seedance-2.6-flash",
+    # Kling 4.5 Preview (Video — 1080P 4–45s continuous shots + stereo audio, 2-tier redundant)
+    "fal-ai/kling-video/v4.5/text-to-video": "kling-4.5-preview",
+    "fal-ai/kling-video/v4.5/image-to-video": "kling-4.5-preview",
+    "fal-ai/kling-4.5": "kling-4.5-preview",
+    "kling/kling-4.5-preview": "kling-4.5-preview",
+    "kling-4.5": "kling-4.5-preview",
     # Sand AI Magi-2 (Video — native 1080P synchronized audio, 4–30s, 28% off fal.ai)
     "fal-ai/magi-2": "magi-2",
     "fal-ai/magi-2/text-to-video": "magi-2",
@@ -150,10 +163,29 @@ def is_image_model(model: str) -> bool:
     return any(p.search(canonical) for p in _IMAGE_PATTERNS)
 
 
+ASYNC_QUEUE_VIDEO_MODELS = frozenset({
+    "muse-video-2",
+    "seedance-2.6",
+    "seedance-2.6-flash",
+    "kling-4.5-preview",
+})
+
+
+def default_video_timeout(model: str) -> float:
+    canonical = resolve_model_id(model).lower()
+    if canonical in ASYNC_QUEUE_VIDEO_MODELS or "kling-4.5" in canonical or "kling4.5" in canonical:
+        return 1260.0  # 21 min for async production render queues
+    return 600.0
+
+
 def _detect_video_family(canonical_model: str) -> str:
     lower = canonical_model.lower()
     if "muse-video-2" in lower:
         return "muse2"
+    if lower in ("seedance-2.6", "seedance-2.6-flash"):
+        return "seedance26"
+    if "kling-4.5" in lower or "kling4.5" in lower:
+        return "kling45"
     if lower == "magi-2" or lower.startswith("magi-"):
         return "sandai"
     if lower == "happywan":
@@ -248,6 +280,88 @@ def build_unified_video_body(
             payload["videos"] = videos
         if audios:
             payload["audios"] = audios
+        payload.update(clean_extra)
+        return payload
+
+    if family == "seedance26":
+        is_flash = canonical_model.lower() == "seedance-2.6-flash"
+        max_imgs, max_vids, max_auds = (10, 5, 5) if is_flash else (30, 10, 10)
+        if isinstance(duration, bool):
+            raise ValueError(f"{canonical_model} requires an integer duration between 4 and 30 seconds.")
+        dur = 5 if norm_dur is None else norm_dur
+        if not isinstance(dur, int) or dur < 4 or dur > 30:
+            raise ValueError(f"{canonical_model} requires an integer duration between 4 and 30 seconds (got {duration!r}).")
+        norm_res = resolution.strip().lower() if resolution else "720p"
+        allowed_res = ("720p", "1080p") if is_flash else ("720p", "1080p", "4k")
+        if norm_res not in allowed_res:
+            raise ValueError(f"{canonical_model} supports {'/'.join(allowed_res)} only (got {resolution!r}).")
+        if clean_extra.pop("generate_audio", None) is False:
+            raise ValueError(f"{canonical_model} always generates native stereo audio.")
+        clean_img = str(image_url or "").strip()
+        last_frame = str(clean_extra.pop("last_frame", "") or clean_extra.pop("last_frame_url", "") or "").strip()
+        refs_raw = list(clean_extra.pop("images", []) or []) + list(clean_extra.pop("reference_images", []) or [])
+        vids_raw = list(clean_extra.pop("videos", []) or []) + list(clean_extra.pop("video_urls", []) or [])
+        auds_raw = list(clean_extra.pop("audios", []) or []) + list(clean_extra.pop("audio_urls", []) or [])
+        refs = list(dict.fromkeys(str(u).strip() for u in refs_raw if str(u or "").strip()))
+        videos = list(dict.fromkeys(str(u).strip() for u in vids_raw if str(u or "").strip()))
+        audios = list(dict.fromkeys(str(u).strip() for u in auds_raw if str(u or "").strip()))
+        if last_frame and not clean_img:
+            raise ValueError(f"{canonical_model} requires image_url (first_frame) whenever last_frame is set.")
+        if last_frame and (refs or videos):
+            raise ValueError(f"{canonical_model} does not allow mixing first/last frame with reference images or videos.")
+        for candidate in [clean_img, last_frame, *refs, *videos, *audios]:
+            if candidate and not candidate.lower().startswith("https://"):
+                raise ValueError(f"{canonical_model} requires public https:// media URLs.")
+        if len(videos) > max_vids:
+            raise ValueError(f"{canonical_model} supports at most {max_vids} reference videos.")
+        if len(audios) > max_auds:
+            raise ValueError(f"{canonical_model} supports at most {max_auds} reference audios.")
+        payload = {"model": canonical_model, "prompt": prompt, "duration": dur, "seconds": str(dur), "resolution": norm_res}
+        if ratio and ratio.lower() != "auto":
+            payload["aspect_ratio"] = ratio
+        if last_frame:
+            payload["first_frame"] = clean_img
+            payload["last_frame"] = last_frame
+        elif clean_img or refs:
+            all_imgs = list(dict.fromkeys(u for u in [clean_img, *refs] if u))
+            if len(all_imgs) > max_imgs:
+                raise ValueError(f"{canonical_model} supports at most {max_imgs} reference images.")
+            payload["images"] = all_imgs
+        if videos:
+            payload["videos"] = videos
+        if audios:
+            payload["audios"] = audios
+        payload.update(clean_extra)
+        return payload
+
+    if family == "kling45":
+        if len(prompt.strip()) > 2500:
+            raise ValueError(f"Kling 4.5 Preview ({canonical_model}) prompt must be at most 2500 characters.")
+        if isinstance(duration, bool):
+            raise ValueError(f"Kling 4.5 Preview ({canonical_model}) requires an integer duration between 4 and 45 seconds.")
+        dur = 5 if norm_dur is None else norm_dur
+        if not isinstance(dur, int) or dur < 4 or dur > 45:
+            raise ValueError(f"Kling 4.5 Preview ({canonical_model}) requires an integer duration between 4 and 45 seconds (got {duration!r}).")
+        if resolution and resolution.strip().upper() != "1080P":
+            raise ValueError(f"Kling 4.5 Preview ({canonical_model}) supports 1080P resolution only (got {resolution!r}).")
+        if clean_extra.pop("generate_audio", None) is False:
+            raise ValueError("Kling 4.5 Preview always generates native stereo audio.")
+        if clean_extra.pop("videos", None) or clean_extra.pop("video_urls", None) or clean_extra.pop("audios", None) or clean_extra.pop("audio_urls", None):
+            raise ValueError("Kling 4.5 Preview does not support reference video or audio.")
+        clean_img = str(image_url or "").strip()
+        end_img = str(clean_extra.pop("end_image_url", "") or clean_extra.pop("last_frame", "") or clean_extra.pop("last_frame_url", "") or "").strip()
+        if end_img and not clean_img:
+            raise ValueError("Kling 4.5 Preview requires start_image_url (image_url) when end_image_url is set.")
+        for candidate in [clean_img, end_img]:
+            if candidate and not candidate.lower().startswith("https://"):
+                raise ValueError("Kling 4.5 Preview requires public https:// image URLs.")
+        payload = {"model": canonical_model, "prompt": prompt, "duration": dur, "seconds": str(dur), "resolution": "1080P"}
+        if ratio and ratio.lower() not in ("auto", "adaptive"):
+            payload["aspect_ratio"] = ratio
+        if clean_img:
+            payload["start_image_url"] = clean_img
+        if end_img:
+            payload["end_image_url"] = end_img
         payload.update(clean_extra)
         return payload
 
@@ -411,13 +525,14 @@ class ModelPopClient:
         api_key: Optional[str] = None,
         base_url: Optional[str] = None,
         poll_interval: float = 5.0,
-        timeout: float = 600.0,
+        timeout: Optional[float] = None,
         transport: Optional[Callable[[str, str, Dict[str, str], Optional[Dict[str, Any]], float], Tuple[int, str]]] = None,
     ) -> None:
         self.api_key = api_key or os.environ.get("MODELPOP_API_KEY")
         self.base_url = (base_url or os.environ.get("MODELPOP_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
         self.poll_interval = poll_interval
-        self.timeout = timeout
+        self.timeout = timeout if timeout is not None else 600.0
+        self._explicit_timeout = timeout
         self._transport = transport or _default_transport
 
     def _headers(self) -> Dict[str, str]:
@@ -475,7 +590,12 @@ class ModelPopClient:
         if not task_id:
             raise ModelPopError("Video submit response missing task id", body=created)
 
-        deadline = time.monotonic() + (timeout if timeout is not None else self.timeout)
+        effective_timeout = (
+            timeout
+            if timeout is not None
+            else (self._explicit_timeout if self._explicit_timeout is not None else default_video_timeout(canonical))
+        )
+        deadline = time.monotonic() + effective_timeout
         interval = poll_interval if poll_interval is not None else self.poll_interval
         latest = created
 
@@ -537,7 +657,12 @@ class ModelPopClient:
             task_id = created.get("id") or created.get("task_id")
             if not task_id:
                 raise ModelPopError("Midjourney submit missing task id", body=created)
-            deadline = time.monotonic() + (timeout if timeout is not None else self.timeout)
+            effective_timeout = (
+                timeout
+                if timeout is not None
+                else (self._explicit_timeout if self._explicit_timeout is not None else default_video_timeout(canonical))
+            )
+            deadline = time.monotonic() + effective_timeout
             interval = poll_interval if poll_interval is not None else self.poll_interval
             latest = created
             while True:
