@@ -1,8 +1,8 @@
 # ModelPop AI — 统一多模态 AI API 接入示例（便宜好用的 AI API 中转站与聚合网关）
 
-> **一把 API Key · 零月费 · 零平台抽成 · $5 起一次性预付永不过期（支持微信支付 WeChat Pay / 支付宝 Alipay / Apple Pay / Google Pay / Visa & Mastercard 等 18 种全球及本地支付） · 生图/生视频失败自动全额退费 ($0)。**  
+> **一把 API Key · 零月费 · 零平台抽成 · `$5` 起一次性预付永不过期（Waffo Pancake MoR，支持微信支付 WeChat Pay / 支付宝 Alipay / Apple Pay / Google Pay / Visa & Mastercard 等 18 种全球及本地支付） · 生图/生视频失败自动全额退费 (`$0`) · 已消耗额度不可退、剩余未消耗余额 14 天内可原路核退。**  
 > **语言:** [English](./README.md) | 简体中文  
-> 官网：[modelpop.dev/zh-CN](https://modelpop.dev/zh-CN/) · [实时价格目录](https://modelpop.dev/zh-CN/pricing) · [Seedance 2.6 vs Kling 4.5 横评](https://modelpop.dev/zh-CN/blog/seedance-2-6-vs-kling-4-5-api-pricing-guide-2026) · [`seedance-2-6-api`](https://github.com/modelpop-ai/seedance-2-6-api) · [`kling-4-5-api`](https://github.com/modelpop-ai/kling-4-5-api) · [`gpt-6-3-astra-api`](https://github.com/modelpop-ai/gpt-6-3-astra-api) · [`minimax-h3-api`](https://github.com/modelpop-ai/minimax-h3-api) · [`magi-2-api`](https://github.com/modelpop-ai/magi-2-api) · [`happywan-api`](https://github.com/modelpop-ai/happywan-api) · [`midjourney-rest-api`](https://github.com/modelpop-ai/midjourney-rest-api) · [`nano-banana-3-api`](https://github.com/modelpop-ai/nano-banana-3-api) · [好用便宜 AI API 网站对比指南](https://modelpop.dev/zh-CN/blog/best-cheap-ai-api-gateway-2026) · [Product Hunt 预热页](https://www.producthunt.com/products/modelpop-ai) · [中文文档](https://modelpop.dev/docs/zh/) · [提示词库](https://modelpop.dev/zh-CN/prompts) · [中文 llms.txt](https://modelpop.dev/llms-zh-CN.txt)
+> 官网：[modelpop.dev/zh-CN](https://modelpop.dev/zh-CN/) · [**Web AI Studio 在线创作（免登录可预览实时报价）**](https://modelpop.dev/zh-CN/studio) · [实时价格目录（55 款模型）](https://modelpop.dev/zh-CN/pricing) · [Seedance 2.6 vs Kling 4.5 横评](https://modelpop.dev/zh-CN/blog/seedance-2-6-vs-kling-4-5-api-pricing-guide-2026) · [Claude 5.6 迁移实测](https://modelpop.dev/zh-CN/blog/claude-opus-5-6-vs-sonnet-5-6-api-pricing-migration-2026) · [`claude-opus-5-6-api`](https://github.com/modelpop-ai/claude-opus-5-6-api) · [`seedance-2-6-api`](https://github.com/modelpop-ai/seedance-2-6-api) · [`kling-4-5-api`](https://github.com/modelpop-ai/kling-4-5-api) · [`gpt-6-3-astra-api`](https://github.com/modelpop-ai/gpt-6-3-astra-api) · [`minimax-h3-api`](https://github.com/modelpop-ai/minimax-h3-api) · [`magi-2-api`](https://github.com/modelpop-ai/magi-2-api) · [`happywan-api`](https://github.com/modelpop-ai/happywan-api) · [`midjourney-rest-api`](https://github.com/modelpop-ai/midjourney-rest-api) · [`nano-banana-3-api`](https://github.com/modelpop-ai/nano-banana-3-api) · [Product Hunt 发布页](https://www.producthunt.com/products/modelpop-ai) · [中文文档](https://modelpop.dev/docs/zh/) · [提示词库](https://modelpop.dev/zh-CN/prompts) · [中文 llms-zh.txt](https://modelpop.dev/llms-zh.txt)
 
 **ModelPop AI** 是一个面向全球与中文开发者的独立多模态 AI API 聚合网关，完全兼容 OpenAI (`/v1`)、Anthropic (`/v1/messages`) 与 Gemini 协议。只需一个账号与一把 Key，即可统一调用持续扩充的旗舰文本、图像与视频模型：
 
@@ -23,9 +23,9 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **覆盖模态** | **文本 + 图像 + 视频 + Midjourney** 一站式 | 需分别注册 5–8 家账号 | 偏重文本，缺视频与 Midjourney | 偏重视觉，缺顶级文本编程模型 |
 | **月费与抽成** | **$0 月费 · 0% 平台抽成** | 各家独立账单 | 常见 5%–5.5% 充值手续费 | 按算力秒数/次计费 |
-| **预付余额与支付** | **$5 起一次性预付，永不过期（支持支付宝 Alipay / Apple Pay / 外卡）** | 多数需绑定海外信用卡自动续费 | 预付余额（外卡为主） | 预付或后付（外卡为主） |
-| **失败任务退款** | **生图/生视频失败自动全额退费 ($0)** | 视厂商而定 | 视上游而定 | 部分失败仍扣算力费 |
-| **在线调试台** | 内置 **Web AI Studio**（实时美元预估 + 官方省钱对比） | 分散在各自后台 | 基础聊天界面 | 独立 Playground |
+| **预付余额与支付** | **`$5` 起一次性预付，永不过期（Waffo Pancake MoR，支持微信支付 WeChat Pay / 支付宝 Alipay / Apple Pay / Google Pay / 外卡等 18 种支付方式）** | 多数需绑定海外信用卡自动续费 | 预付余额（外卡为主） | 预付或后付（外卡为主） |
+| **失败任务退款** | **生图/生视频失败自动全额退费 (`$0`)**；已消耗额度不可退，剩余未消耗余额 14 天内可原路核退 | 视厂商而定 | 视上游而定 | 部分失败仍扣算力费 |
+| **在线调试台** | 免登录即可预览实时报价的 **[Web AI Studio 在线创作](https://modelpop.dev/zh-CN/studio)**（视频 / 生图 / 对话一键试算与调优） | 分散在各自后台 | 基础聊天界面 | 独立 Playground |
 
 ---
 
@@ -99,13 +99,18 @@ console.log(res.data.video.url);
 
 ---
 
+## 中文工程实战指南（`guides/`）
+
+- **2026 实测：Seedance 2.6 原生 4K vs 可灵 Kling 4.5 45s vs 阿里通义万相 4（HappyWan）视频 API 价格与防重扣轮询架构**：[`guides/zh-seedance-2-6-kling-4-5-happywan-video-api-2026.md`](./guides/zh-seedance-2-6-kling-4-5-happywan-video-api-2026.md)
+- **Claude Opus 5.6 / Sonnet 5.6 接入 Claude Code 实测：全 5 维缓存定价拆解与 `between_tools` 报 400 服务端根治方案**：[`guides/zh-claude-5-6-claude-code-migration-2026.md`](./guides/zh-claude-5-6-claude-code-migration-2026.md)
+- **2026 视频与生图 API 生产踩坑实录（Seedance 2.5 / MiniMax-H3 / HappyWan / GPT Image 2.6 + 幂等防重扣 + ComfyUI）**：[`guides/2026-video-image-api-comfyui-zh.md`](./guides/2026-video-image-api-comfyui-zh.md)
+
 ## 相关链接
 
-- **官网（中文）**：[https://modelpop.dev/zh-CN/](https://modelpop.dev/zh-CN/)
+- **官网（中文） & 免登录在线试价工作台**：[https://modelpop.dev/zh-CN/](https://modelpop.dev/zh-CN/) · [**Web AI Studio 在线创作**](https://modelpop.dev/zh-CN/studio)
 - **2026 好用便宜的 AI API 网站完整指南**：[https://modelpop.dev/zh-CN/blog/best-cheap-ai-api-gateway-2026](https://modelpop.dev/zh-CN/blog/best-cheap-ai-api-gateway-2026)
-- **2026 视频与生图 API 生产踩坑实录（Seedance 2.5 / MiniMax-H3 / HappyWan / GPT Image 2.6 + 幂等防重扣 + ComfyUI）**：[`guides/2026-video-image-api-comfyui-zh.md`](./guides/2026-video-image-api-comfyui-zh.md)
-- **实时价格目录**：[https://modelpop.dev/zh-CN/pricing](https://modelpop.dev/zh-CN/pricing)
-- **中文技术文档**：[https://modelpop.dev/docs/zh/](https://modelpop.dev/docs/zh/)
-- **官方 Agent Skills & 生态插件**：[modelpop-ai/skills](https://github.com/modelpop-ai/skills)（`npx skills add modelpop-ai/skills`）· [modelpop-mcp-server](https://github.com/modelpop-ai/modelpop-mcp-server) · [comfyui-modelpop](https://github.com/modelpop-ai/comfyui-modelpop) · [n8n-nodes-modelpop](https://github.com/modelpop-ai/n8n-nodes-modelpop)
+- **实时价格目录 & 厂商聚合页**：[https://modelpop.dev/zh-CN/pricing](https://modelpop.dev/zh-CN/pricing) · [字节跳动全系](https://modelpop.dev/zh-CN/providers/bytedance) · [Anthropic 全系](https://modelpop.dev/zh-CN/providers/anthropic)
+- **中文技术文档 & 中文 `/llms-zh.txt`**：[https://modelpop.dev/docs/zh/](https://modelpop.dev/docs/zh/) · [https://modelpop.dev/llms-zh.txt](https://modelpop.dev/llms-zh.txt)
+- **官方 Agent Skills & 生态插件**：[modelpop-ai/skills](https://github.com/modelpop-ai/skills)（`npx skills add modelpop-ai/skills`）· [**skills-hub.ai（安全评级 A · 100/100）**](https://skills-hub.ai/skills/modelpop-api)（`npx @skills-hub-ai/cli install modelpop-api`）· [modelpop-mcp-server](https://github.com/modelpop-ai/modelpop-mcp-server)（**mcptry `100/100` #1**）· [comfyui-modelpop](https://github.com/modelpop-ai/comfyui-modelpop)（ComfyUI Manager 官方库）· [n8n-nodes-modelpop](https://github.com/modelpop-ai/n8n-nodes-modelpop)
 - **第三方社区档案**：[AlternativeTo](https://alternativeto.net/software/modelpop-ai/about/) · [SaaSHub](https://www.saashub.com/modelpop-ai-alternatives) · [Medium](https://medium.com/@modelpopdev) · [Hashnode](https://modelpopai.hashnode.dev) · [稀土掘金](https://juejin.cn/user/1721152311132746)
 - **技术与账单支持**：`support@modelpop.dev`
