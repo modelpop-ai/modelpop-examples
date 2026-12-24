@@ -16,6 +16,13 @@
 export const DEFAULT_BASE_URL = 'https://modelpop.dev'
 
 export const MODEL_ALIASES = Object.freeze({
+  // Meta Muse Video 2.0 (Video — 720P $0.032/s, 4–30s, toggleable audio, 20 imgs / 5 videos / 5 audios $0 extra)
+  'fal-ai/muse-video-2': 'muse-video-2',
+  'fal-ai/meta/muse-video-2': 'muse-video-2',
+  'meta/muse-video-2': 'muse-video-2',
+  'meta/muse-video-2.0': 'muse-video-2',
+  'muse-video-2.0': 'muse-video-2',
+
   // Sand AI Magi-2 (Video — native 1080P synchronized audio, 4–30s, 28% off fal.ai)
   'fal-ai/magi-2': 'magi-2',
   'fal-ai/magi-2/text-to-video': 'magi-2',
@@ -41,7 +48,7 @@ export const MODEL_ALIASES = Object.freeze({
   'seedance-2.0-pro-cn': 'seedance-2.0-cn',
   'doubao-seedance-2.0-fast': 'seedance-2.0-fast',
 
-  // Alibaba HappyWan (Wan 4 / Black Falcon — Video, 2–45s, 70 multimodal refs)
+  // Alibaba HappyWan (Wan 4 / Black Falcon — Video, 2–45s, up to 50 ref images / 70 total ref assets)
   'alibaba/happywan': 'happywan',
   'alibaba/happywan/text-to-video': 'happywan',
   'alibaba/happywan/image-to-video': 'happywan',
@@ -131,6 +138,7 @@ export function isImageModel(model) {
 
 function detectVideoFamily(canonicalModel) {
   const lower = canonicalModel.toLowerCase()
+  if (lower.includes('muse-video-2')) return 'muse2'
   if (lower === 'magi-2' || lower.startsWith('magi-')) return 'sandai'
   if (lower === 'happywan') return 'happywan'
   if (lower.includes('seedance')) return 'doubao'
@@ -156,6 +164,61 @@ export function buildUnifiedVideoBody(canonicalModel, { prompt, imageUrl, durati
   const family = detectVideoFamily(canonicalModel)
   const normDuration = normalizeDuration(duration)
   const cleanExtra = { ...extra }
+
+  if (family === 'muse2') {
+    const dur = normDuration !== undefined ? normDuration : 5
+    if (typeof duration === 'boolean' || !Number.isInteger(dur) || dur < 4 || dur > 30) {
+      throw new Error(
+        `Meta Muse Video 2.0 (${canonicalModel}) requires an integer duration between 4 and 30 seconds (got ${duration}; fractional durations and -1 are not supported).`
+      )
+    }
+    if (resolution && String(resolution).trim().toUpperCase() !== '720P') {
+      throw new Error(`Meta Muse Video 2.0 (${canonicalModel}) supports 720P resolution only (got ${resolution}).`)
+    }
+    const cleanImg = imageUrl ? String(imageUrl).trim() : ''
+    const {
+      generate_audio: audioOpt,
+      last_frame: lastFrameOpt,
+      last_frame_url: lastFrameUrlOpt,
+      images: refImgsOpt,
+      reference_images: refImgsAlias,
+      videos: vidsOpt,
+      video_urls: vidsAlias,
+      audios: audsOpt,
+      audio_urls: audsAlias,
+      ...restExtra
+    } = cleanExtra
+    const lastFrame = String(lastFrameOpt || lastFrameUrlOpt || '').trim()
+    const refs = [...new Set([...(Array.isArray(refImgsOpt) ? refImgsOpt : []), ...(Array.isArray(refImgsAlias) ? refImgsAlias : [])].map((u) => String(u || '').trim()).filter(Boolean))]
+    const videos = [...new Set([...(Array.isArray(vidsOpt) ? vidsOpt : []), ...(Array.isArray(vidsAlias) ? vidsAlias : [])].map((u) => String(u || '').trim()).filter(Boolean))]
+    const audios = [...new Set([...(Array.isArray(audsOpt) ? audsOpt : []), ...(Array.isArray(audsAlias) ? audsAlias : [])].map((u) => String(u || '').trim()).filter(Boolean))]
+    if (lastFrame && !cleanImg) {
+      throw new Error('Meta Muse Video 2.0 requires imageUrl (first_frame) whenever last_frame is set.')
+    }
+    for (const candidate of [cleanImg, lastFrame, ...refs, ...videos, ...audios]) {
+      if (candidate && !/^https:\/\//i.test(candidate)) {
+        throw new Error('Meta Muse Video 2.0 requires public https:// media URLs (inline data: URIs and non-HTTPS URLs are not supported).')
+      }
+    }
+    if (refs.length > 20) throw new Error('Meta Muse Video 2.0 supports at most 20 reference images.')
+    if (videos.length > 5) throw new Error('Meta Muse Video 2.0 supports at most 5 reference videos.')
+    if (audios.length > 5) throw new Error('Meta Muse Video 2.0 supports at most 5 reference audios.')
+    return {
+      model: canonicalModel,
+      prompt,
+      duration: dur,
+      seconds: String(dur),
+      resolution: '720P',
+      ...(ratio && ratio !== 'auto' && ratio !== 'adaptive' ? { aspect_ratio: ratio } : {}),
+      generate_audio: typeof audioOpt === 'boolean' ? audioOpt : true,
+      ...(cleanImg ? { first_frame: cleanImg } : {}),
+      ...(lastFrame ? { last_frame: lastFrame } : {}),
+      ...(refs.length > 0 ? { images: refs } : {}),
+      ...(videos.length > 0 ? { videos } : {}),
+      ...(audios.length > 0 ? { audios } : {}),
+      ...restExtra,
+    }
+  }
 
   if (family === 'sandai') {
     const dur = normDuration !== undefined ? normDuration : 6

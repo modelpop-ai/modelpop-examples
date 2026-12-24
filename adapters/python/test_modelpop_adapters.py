@@ -222,6 +222,45 @@ class ModelPopAdaptersTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 build_unified_video_body("magi-2", prompt="x", duration=6, image_url=bad_url)
 
+    def test_muse_video_2_aliases_and_strict_guards(self) -> None:
+        self.assertEqual(resolve_model_id("fal-ai/muse-video-2"), "muse-video-2")
+        self.assertEqual(resolve_model_id("meta/muse-video-2.0"), "muse-video-2")
+        self.assertEqual(
+            build_unified_video_body(
+                "muse-video-2",
+                prompt="Coastal sunrise aerial glide",
+                image_url="https://example.com/start.png",
+                duration="6s",
+                ratio="16:9",
+                extra={
+                    "last_frame": "https://example.com/end.png",
+                    "video_urls": ["https://example.com/v1.mp4"],
+                    "audio_urls": ["https://example.com/a1.mp3"],
+                    "generate_audio": True,
+                },
+            ),
+            {
+                "model": "muse-video-2",
+                "prompt": "Coastal sunrise aerial glide",
+                "duration": 6,
+                "seconds": "6",
+                "resolution": "720P",
+                "aspect_ratio": "16:9",
+                "generate_audio": True,
+                "first_frame": "https://example.com/start.png",
+                "last_frame": "https://example.com/end.png",
+                "videos": ["https://example.com/v1.mp4"],
+                "audios": ["https://example.com/a1.mp3"],
+            },
+        )
+        for bad_dur in (-1, 3, 31, 5.5, True):
+            with self.assertRaises(ValueError):
+                build_unified_video_body("muse-video-2", prompt="x", duration=bad_dur)
+        with self.assertRaises(ValueError):
+            build_unified_video_body("muse-video-2", prompt="x", duration=5, resolution="1080P")
+        with self.assertRaises(ValueError):
+            build_unified_video_body("muse-video-2", prompt="x", duration=5, extra={"video_urls": ["http://x.com/v.mp4"]})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -228,3 +228,39 @@ test('magi-2 aliases & sandai video builder enforce 1080P, 4-30s int, generate_a
     assert.throws(() => buildUnifiedVideoBody('magi-2', { prompt: 'x', duration: 6, imageUrl: badUrl }), /https:\/\//)
   }
 })
+
+test('muse-video-2 aliases & builder enforce 720P, 4-30s int, first/last frame, videos/audios & https://', () => {
+  assert.equal(resolveModelId('fal-ai/muse-video-2'), 'muse-video-2')
+  assert.equal(resolveModelId('meta/muse-video-2.0'), 'muse-video-2')
+
+  assert.deepEqual(
+    buildUnifiedVideoBody('muse-video-2', {
+      prompt: 'Coastal sunrise aerial glide',
+      imageUrl: 'https://example.com/start.png',
+      duration: '6s',
+      ratio: '16:9',
+      extra: {
+        last_frame: 'https://example.com/end.png',
+        video_urls: ['https://example.com/v1.mp4'],
+        audio_urls: ['https://example.com/a1.mp3'],
+        generate_audio: true,
+      },
+    }),
+    {
+      model: 'muse-video-2',
+      prompt: 'Coastal sunrise aerial glide',
+      duration: 6,
+      seconds: '6',
+      resolution: '720P',
+      aspect_ratio: '16:9',
+      generate_audio: true,
+      first_frame: 'https://example.com/start.png',
+      last_frame: 'https://example.com/end.png',
+      videos: ['https://example.com/v1.mp4'],
+      audios: ['https://example.com/a1.mp3'],
+    }
+  )
+  assert.throws(() => buildUnifiedVideoBody('muse-video-2', { prompt: 'x', duration: -1 }), /4 and 30/)
+  assert.throws(() => buildUnifiedVideoBody('muse-video-2', { prompt: 'x', duration: 5, resolution: '1080p' }), /720P/)
+  assert.throws(() => buildUnifiedVideoBody('muse-video-2', { prompt: 'x', duration: 5, extra: { video_urls: ['http://x.com/v.mp4'] } }), /https:\/\//)
+})

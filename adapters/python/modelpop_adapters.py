@@ -26,6 +26,12 @@ from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 DEFAULT_BASE_URL = "https://modelpop.dev"
 
 MODEL_ALIASES: Dict[str, str] = {
+    # Meta Muse Video 2.0 (Video — 720P $0.032/s, 4–30s, toggleable audio, 20 imgs / 5 videos / 5 audios $0 extra)
+    "fal-ai/muse-video-2": "muse-video-2",
+    "fal-ai/meta/muse-video-2": "muse-video-2",
+    "meta/muse-video-2": "muse-video-2",
+    "meta/muse-video-2.0": "muse-video-2",
+    "muse-video-2.0": "muse-video-2",
     # Sand AI Magi-2 (Video — native 1080P synchronized audio, 4–30s, 28% off fal.ai)
     "fal-ai/magi-2": "magi-2",
     "fal-ai/magi-2/text-to-video": "magi-2",
@@ -49,7 +55,7 @@ MODEL_ALIASES: Dict[str, str] = {
     "seedance-2.0-pro": "seedance-2.0",
     "seedance-2.0-pro-cn": "seedance-2.0-cn",
     "doubao-seedance-2.0-fast": "seedance-2.0-fast",
-    # Alibaba HappyWan (Wan 4 / Black Falcon — Video, 2–45s, 70 multimodal refs)
+    # Alibaba HappyWan (Wan 4 / Black Falcon — Video, 2–45s, up to 50 ref images / 70 total ref assets)
     "alibaba/happywan": "happywan",
     "alibaba/happywan/text-to-video": "happywan",
     "alibaba/happywan/image-to-video": "happywan",
@@ -146,6 +152,8 @@ def is_image_model(model: str) -> bool:
 
 def _detect_video_family(canonical_model: str) -> str:
     lower = canonical_model.lower()
+    if "muse-video-2" in lower:
+        return "muse2"
     if lower == "magi-2" or lower.startswith("magi-"):
         return "sandai"
     if lower == "happywan":
@@ -188,6 +196,60 @@ def build_unified_video_body(
     family = _detect_video_family(canonical_model)
     norm_dur = _normalize_duration(duration)
     clean_extra = dict(extra or {})
+
+    if family == "muse2":
+        if isinstance(duration, bool):
+            raise ValueError(f"Meta Muse Video 2.0 ({canonical_model}) requires an integer duration between 4 and 30 seconds.")
+        dur = 5 if norm_dur is None else norm_dur
+        if not isinstance(dur, int) or dur < 4 or dur > 30:
+            raise ValueError(
+                f"Meta Muse Video 2.0 ({canonical_model}) requires an integer duration between 4 and 30 seconds "
+                f"(got {duration!r}; fractional durations and -1 are not supported)."
+            )
+        if resolution and resolution.strip().upper() != "720P":
+            raise ValueError(f"Meta Muse Video 2.0 ({canonical_model}) supports 720P resolution only (got {resolution!r}).")
+        clean_img = str(image_url or "").strip()
+        audio_opt = clean_extra.pop("generate_audio", True)
+        last_frame = str(clean_extra.pop("last_frame", "") or clean_extra.pop("last_frame_url", "") or "").strip()
+        refs_raw = list(clean_extra.pop("images", []) or []) + list(clean_extra.pop("reference_images", []) or [])
+        vids_raw = list(clean_extra.pop("videos", []) or []) + list(clean_extra.pop("video_urls", []) or [])
+        auds_raw = list(clean_extra.pop("audios", []) or []) + list(clean_extra.pop("audio_urls", []) or [])
+        refs = list(dict.fromkeys(str(u).strip() for u in refs_raw if str(u or "").strip()))
+        videos = list(dict.fromkeys(str(u).strip() for u in vids_raw if str(u or "").strip()))
+        audios = list(dict.fromkeys(str(u).strip() for u in auds_raw if str(u or "").strip()))
+        if last_frame and not clean_img:
+            raise ValueError("Meta Muse Video 2.0 requires image_url (first_frame) whenever last_frame is set.")
+        for candidate in [clean_img, last_frame, *refs, *videos, *audios]:
+            if candidate and not candidate.lower().startswith("https://"):
+                raise ValueError("Meta Muse Video 2.0 requires public https:// media URLs (inline data: URIs and non-HTTPS URLs are not supported).")
+        if len(refs) > 20:
+            raise ValueError("Meta Muse Video 2.0 supports at most 20 reference images.")
+        if len(videos) > 5:
+            raise ValueError("Meta Muse Video 2.0 supports at most 5 reference videos.")
+        if len(audios) > 5:
+            raise ValueError("Meta Muse Video 2.0 supports at most 5 reference audios.")
+        payload = {
+            "model": canonical_model,
+            "prompt": prompt,
+            "duration": dur,
+            "seconds": str(dur),
+            "resolution": "720P",
+            "generate_audio": bool(audio_opt) if isinstance(audio_opt, bool) else True,
+        }
+        if ratio and ratio.lower() not in ("auto", "adaptive"):
+            payload["aspect_ratio"] = ratio
+        if clean_img:
+            payload["first_frame"] = clean_img
+        if last_frame:
+            payload["last_frame"] = last_frame
+        if refs:
+            payload["images"] = refs
+        if videos:
+            payload["videos"] = videos
+        if audios:
+            payload["audios"] = audios
+        payload.update(clean_extra)
+        return payload
 
     if family == "sandai":
         if isinstance(duration, bool):
