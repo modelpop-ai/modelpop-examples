@@ -195,6 +195,50 @@ class TestMuseVideo2Multimodal(unittest.TestCase):
         self.assertNotIn("video_urls", seen_payload)
         self.assertNotIn("audio_urls", seen_payload)
 
+    def test_poll_retries_502_but_fails_fast_on_401(self) -> None:
+        # 502 transient gateway error during poll should recover cleanly
+        calls = {"n": 0}
+
+        def fake_req_502(method: str, url: str, **kwargs):
+            if method == "POST":
+                return {"id": "vid_502", "status": "queued"}
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise _http_error(502, "Bad Gateway")
+            return {"id": "vid_502", "status": "completed", "video": {"url": "https://cdn.example.com/ok.mp4"}}
+
+        res = muse.generate_muse_video_2(
+            "retry 502",
+            api_key="sk-test",
+            duration=6,
+            request_fn=fake_req_502,
+            download_fn=lambda *a, **kw: None,
+            sleep_fn=lambda s: None,
+        )
+        self.assertEqual(res["task_id"], "vid_502")
+        self.assertEqual(calls["n"], 2)
+
+        # 401/404 during poll must NOT spin for 21 minutes — raise immediately
+        poll_calls = {"n": 0}
+
+        def fake_req_401(method: str, url: str, **kwargs):
+            if method == "POST":
+                return {"id": "vid_401", "status": "queued"}
+            poll_calls["n"] += 1
+            raise _http_error(401, "Unauthorized")
+
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            muse.generate_muse_video_2(
+                "fail fast 401",
+                api_key="sk-test",
+                duration=6,
+                request_fn=fake_req_401,
+                download_fn=lambda *a, **kw: None,
+                sleep_fn=lambda s: None,
+            )
+        self.assertEqual(ctx.exception.code, 401)
+        self.assertEqual(poll_calls["n"], 1)
+
 
 class TestClaudeFable52Adaptive(unittest.TestCase):
     def test_primary_success(self) -> None:

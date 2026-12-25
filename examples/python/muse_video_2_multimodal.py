@@ -31,6 +31,7 @@ API_KEY = os.environ.get("MODELPOP_API_KEY", "").strip()
 
 DONE_STATUSES = frozenset({"completed", "succeeded", "success", "done"})
 FAIL_STATUSES = frozenset({"failed", "fail", "failure", "error", "expired", "cancelled", "canceled"})
+RETRYABLE_POLL_CODES = frozenset({429, 500, 502, 503, 504})
 
 MAX_IMAGES = 20
 MAX_VIDEOS = 5
@@ -221,6 +222,10 @@ def generate_muse_video_2(
         sleep_fn(poll_interval_s)
         try:
             state = request_fn("GET", f"{base}/v1/videos/{task_id}", headers=get_headers, timeout=60.0)
+        except urllib.error.HTTPError as err:
+            if err.code in RETRYABLE_POLL_CODES:
+                continue
+            raise
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError):
             continue
 
