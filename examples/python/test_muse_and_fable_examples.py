@@ -155,6 +155,46 @@ class TestMuseVideo2Multimodal(unittest.TestCase):
         self.assertEqual(downloaded["url"], "https://cdn.thirdparty.example/vid_ok.mp4")
         self.assertEqual(downloaded["headers"], {})
 
+    def test_multimodal_payload_contract(self) -> None:
+        seen_payload: dict[str, object] = {}
+        first = "https://example.com/start.png"
+        last = "https://example.com/end.png"
+        imgs = ["https://example.com/ref1.png", "https://example.com/ref2.png"]
+        vids = ["https://example.com/cam.mp4"]
+        auds = ["https://example.com/sfx.mp3"]
+
+        def fake_req(method: str, url: str, **kwargs):
+            if method == "POST":
+                seen_payload.update(kwargs["payload"])
+                return {"id": "vid_contract", "status": "completed", "video": {"url": "https://cdn.example.com/out.mp4"}}
+            raise AssertionError(f"unexpected {method} {url}")
+
+        muse.generate_muse_video_2(
+            "camera orbit",
+            api_key="sk-test",
+            duration=6,
+            generate_audio=False,
+            first_frame=first,
+            last_frame=last,
+            images=imgs,
+            videos=vids,
+            audios=auds,
+            request_fn=fake_req,
+            download_fn=lambda *a, **kw: None,
+        )
+        self.assertEqual(seen_payload["model"], "muse-video-2")
+        self.assertEqual(seen_payload["resolution"], "720P")
+        self.assertEqual(seen_payload["duration"], 6)
+        self.assertEqual(seen_payload["seconds"], "6")
+        self.assertIs(seen_payload["generate_audio"], False)
+        self.assertEqual(seen_payload["first_frame"], first)
+        self.assertEqual(seen_payload["last_frame"], last)
+        self.assertEqual(seen_payload["images"], imgs)
+        self.assertEqual(seen_payload["videos"], vids)
+        self.assertEqual(seen_payload["audios"], auds)
+        self.assertNotIn("video_urls", seen_payload)
+        self.assertNotIn("audio_urls", seen_payload)
+
 
 class TestClaudeFable52Adaptive(unittest.TestCase):
     def test_primary_success(self) -> None:

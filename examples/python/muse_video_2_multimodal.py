@@ -175,9 +175,9 @@ def generate_muse_video_2(
     if images:
         payload["images"] = list(images)
     if videos:
-        payload["video_urls"] = list(videos)
+        payload["videos"] = list(videos)
     if audios:
-        payload["audio_urls"] = list(audios)
+        payload["audios"] = list(audios)
 
     base = base_url.rstrip("/")
     idem = idempotency_key or f"muse2-{uuid.uuid4().hex[:16]}"
