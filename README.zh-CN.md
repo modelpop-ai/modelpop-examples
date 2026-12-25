@@ -101,6 +101,7 @@ console.log(res.data.video.url);
 
 ## 中文工程实战指南（`guides/`）
 
+- **Meta Muse Video 2.0 与 Claude Fable 5.2 API 工程接入指南（2026-12，避开官方输入视频双计费、21 分钟有界轮询与 `429/5xx` 自动降级）**：[`guides/zh-muse-video-2-claude-fable-5-2-api-guide-2026.md`](./guides/zh-muse-video-2-claude-fable-5-2-api-guide-2026.md)（配套单测脚本：[`muse_video_2_multimodal.py`](./examples/python/muse_video_2_multimodal.py) · [`claude_fable_5_2_adaptive.py`](./examples/python/claude_fable_5_2_adaptive.py)）
 - **2026 实测：Seedance 2.6 原生 4K vs 可灵 Kling 4.5 45s vs 阿里通义万相 4（HappyWan）视频 API 价格与防重扣轮询架构**：[`guides/zh-seedance-2-6-kling-4-5-happywan-video-api-2026.md`](./guides/zh-seedance-2-6-kling-4-5-happywan-video-api-2026.md)
 - **Claude Opus 5.6 / Sonnet 5.6 接入 Claude Code 实测：全 5 维缓存定价拆解与 `between_tools` 报 400 服务端根治方案**：[`guides/zh-claude-5-6-claude-code-migration-2026.md`](./guides/zh-claude-5-6-claude-code-migration-2026.md)
 - **2026 视频与生图 API 生产踩坑实录（Seedance 2.5 / MiniMax-H3 / HappyWan / GPT Image 2.6 + 幂等防重扣 + ComfyUI）**：[`guides/2026-video-image-api-comfyui-zh.md`](./guides/2026-video-image-api-comfyui-zh.md)

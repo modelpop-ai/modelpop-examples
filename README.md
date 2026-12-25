@@ -200,6 +200,10 @@ examples/
 │   └── quickstart.sh                      # GPT-6.3 Astra, GPT Image 2.6, Midjourney & video cURL examples
 ├── python/
 │   ├── requirements.txt
+│   ├── muse_video_2_multimodal.py         # Meta Muse Video 2.0 ($0.032/s, 20 imgs/5 vids/5 auds free) bounded poll
+│   ├── claude_fable_5_2_adaptive.py       # Claude Fable 5.2 ($2.48/$12.40, -69%) adaptive + Opus 5.6 fallback
+│   ├── claude_opus_5_6_adaptive.py        # Claude Opus 5.6 ($1.25/$6.25, -69%) adaptive + prompt caching
+│   ├── test_muse_and_fable_examples.py    # Offline unittest suite ($0 API cost)
 │   ├── gpt_6_3_astra_migration.py         # GPT-6.3 Astra ($1.80/$9.00, -77.5%) streaming + cost tracker
 │   ├── minimax_h3_video.py                # MiniMax-H3 ($0.037-$0.061/s, 9 free ref imgs) async polling
 │   ├── nano_banana_pro_and_2_1.py         # Nano Banana Pro ($0.024) & 2.1 ($0.018) native 1K/2K/4K
