@@ -120,6 +120,8 @@ export const MODEL_ALIASES = Object.freeze({
   'seedream-5.5': 'Seedream5.5',
 
   // Midjourney (Image — no Discord required)
+  'midjourney/v9': 'midjourney-imagine-v9',
+  'midjourney-v9': 'midjourney-imagine-v9',
   'midjourney/v8.2': 'midjourney-imagine-v8.2',
   'midjourney/v7': 'midjourney-imagine-v7',
   'midjourney/imagine': 'midjourney-imagine',
