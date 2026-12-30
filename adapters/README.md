@@ -97,6 +97,7 @@ You can pass either ModelPop's live canonical model ID directly **or** common `f
 | `fal-ai/nano-banana-pro`, `gemini-3-pro-image-preview` | `nano-banana-pro` | `POST /v1/images/generations` |
 | `fal-ai/nano-banana-2`, `gemini-3.1-flash-image-preview` | `nano-banana-2.1` | `POST /v1/images/generations` |
 | `fal-ai/bytedance/seedream/v5`, `bytedance/seedream-5.5` | `Seedream5.5` | `POST /v1/images/generations` |
+| `midjourney/v9`, `midjourney-v9` | `midjourney-imagine-v9` | `POST /v1/images/generations` |
 | `midjourney/v8.2` / `midjourney/v7` | `midjourney-imagine-v8.2` / `midjourney-imagine-v7` | `POST /v1/images/generations` |
 | `midjourney/imagine` | `midjourney-imagine` | `POST /generations` (async) |
 

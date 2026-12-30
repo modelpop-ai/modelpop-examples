@@ -28,6 +28,9 @@ test('resolveModelId maps fal/Replicate/vendor aliases to live ModelPop canonica
   assert.equal(resolveModelId('fal-ai/nano-banana-3'), 'nano-banana-3')
   assert.equal(resolveModelId('wavespeedai/nano-banana-3'), 'nano-banana-3')
   assert.equal(resolveModelId('bytedance/seedream-5.5:abc123'), 'Seedream5.5')
+  assert.equal(resolveModelId('midjourney/v9'), 'midjourney-imagine-v9')
+  assert.equal(resolveModelId('midjourney-v9'), 'midjourney-imagine-v9')
+  assert.equal(resolveModelId('midjourney-imagine-v9'), 'midjourney-imagine-v9')
   assert.equal(resolveModelId('midjourney/v8.2'), 'midjourney-imagine-v8.2')
 })
 

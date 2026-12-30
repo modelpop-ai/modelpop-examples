@@ -166,11 +166,22 @@ curl -X POST https://modelpop.dev/v1/videos \
 
 *(Runnable two-stage Flash → Native 4K pipeline: [`examples/python/seedance_2_5_flash_and_4k.py`](./examples/python/seedance_2_5_flash_and_4k.py) · Full benchmarks: [Cheapest AI Video Generation API (2026)](https://modelpop.dev/blog/cheapest-ai-video-generation-api-2026) · [Seedance 2.5 Global vs CN Docs](https://modelpop.dev/docs/compare/seedance-2-5-international-vs-cn.html))*
 
-### 6. Midjourney API Without Discord (`midjourney-imagine` & V8.2 / V7 Sync REST)
+### 6. Midjourney API Without Discord (`midjourney-imagine-v9`, V8.2, V7 & Async Grid)
 
 Call Midjourney directly over REST without Discord bots or monthly seats:
 
 ```bash
+# Sync Midjourney V9 (1 standalone zero-watermark artwork/call: $0.049 1K incl. --thinking & --q 2 at $0; $0.075 native 2K --hd)
+curl --fail-with-body --max-time 300 https://modelpop.dev/v1/images/generations \
+  -H "Authorization: Bearer $MODELPOP_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: mj-v9-001" \
+  -d '{
+    "model": "midjourney-imagine-v9",
+    "prompt": "Minimalist Scandinavian architectural studio bathed in golden morning light, warm oak furniture, linen textures, 35mm editorial photography --ar 16:9 --thinking"
+  }'
+
+# Sync Midjourney V8.2 (4 separate images/call: $0.18 1K or $0.224 --hd 2K)
 curl --fail-with-body --max-time 300 https://modelpop.dev/v1/images/generations \
   -H "Authorization: Bearer $MODELPOP_API_KEY" \
   -H "Content-Type: application/json" \
@@ -180,7 +191,7 @@ curl --fail-with-body --max-time 300 https://modelpop.dev/v1/images/generations 
   }'
 ```
 
-*(Note: Sync `midjourney-imagine-v8.2` returns 4 separate images per call at `$0.18/call` 1K or `$0.224/call` `--hd` 2K; `midjourney-imagine-v7` is 1K only and rejects `--hd`, `--cref`, and `--stop` with HTTP 400 at `$0` charge; async `midjourney-imagine` bills `$0.045` flat per 4-image grid. Full guides: [Midjourney V8.2 vs V7 REST API Without Discord (2026)](https://modelpop.dev/blog/midjourney-v8-2-vs-v7-rest-api-without-discord-2026) · [Midjourney Async REST Guide](https://modelpop.dev/blog/midjourney-api-without-discord-pricing-2026))*
+*(Note: Sync `midjourney-imagine-v9` returns 1 standalone zero-watermark artwork per call at `$0.049` 1K (`--thinking` & `--q 2` at `$0` extra, `-27%`) or `$0.075` native 2K `--hd` (`-44%`), supports 1 reference image, and rejects `4K`/`n>1` with HTTP 400 at `$0`; sync `midjourney-imagine-v8.2` returns 4 separate images per call at `$0.18/call` 1K or `$0.224/call` `--hd` 2K; `midjourney-imagine-v7` is 1K only and rejects `--hd`, `--cref`, and `--stop` with HTTP 400 at `$0` charge; async `midjourney-imagine` bills `$0.045` flat per 4-image grid. Live V9 pricing & guides: [Midjourney V9 Pricing](https://modelpop.dev/pricing/midjourney-imagine-v9) · [Midjourney V8.2 vs V7 REST API Without Discord (2026)](https://modelpop.dev/blog/midjourney-v8-2-vs-v7-rest-api-without-discord-2026) · [Midjourney Async REST Guide](https://modelpop.dev/blog/midjourney-api-without-discord-pricing-2026))*
 
 ---
 

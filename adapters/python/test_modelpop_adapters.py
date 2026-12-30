@@ -39,6 +39,9 @@ class ModelPopAdaptersTests(unittest.TestCase):
         self.assertEqual(resolve_model_id("fal-ai/nano-banana-3"), "nano-banana-3")
         self.assertEqual(resolve_model_id("wavespeedai/nano-banana-3"), "nano-banana-3")
         self.assertEqual(resolve_model_id("wan-video/wan-3.0:sha256"), "wan3.0-video")
+        self.assertEqual(resolve_model_id("midjourney/v9"), "midjourney-imagine-v9")
+        self.assertEqual(resolve_model_id("midjourney-v9"), "midjourney-imagine-v9")
+        self.assertEqual(resolve_model_id("midjourney-imagine-v9"), "midjourney-imagine-v9")
         self.assertEqual(resolve_model_id("midjourney/v8.2"), "midjourney-imagine-v8.2")
 
     def test_build_unified_video_body_all_four_plugins(self) -> None:
