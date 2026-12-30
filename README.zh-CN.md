@@ -2,12 +2,13 @@
 
 > **一把 API Key · 零月费 · 零平台抽成 · `$5` 起一次性预付永不过期（Waffo Pancake MoR，支持微信支付 WeChat Pay / 支付宝 Alipay / Apple Pay / Google Pay / Visa & Mastercard 等 18 种全球及本地支付） · 生图/生视频失败自动全额退费 (`$0`) · 已消耗额度不可退、剩余未消耗余额 14 天内可原路核退。**  
 > **语言:** [English](./README.md) | 简体中文  
-> 官网：[modelpop.dev/zh-CN](https://modelpop.dev/zh-CN/) · [**Web AI Studio 在线创作（免登录可预览实时报价）**](https://modelpop.dev/zh-CN/studio) · [实时价格目录（57 款模型 · 12 大厂商）](https://modelpop.dev/zh-CN/pricing) · [Meta Muse Video 2.0 (`$0.032/s`)](https://modelpop.dev/zh-CN/pricing/muse-video-2) · [Claude Fable 5.2 (`-69%`)](https://modelpop.dev/zh-CN/pricing/claude-fable-5-2) · [Seedance 2.6 vs Kling 4.5 横评](https://modelpop.dev/zh-CN/blog/seedance-2-6-vs-kling-4-5-api-pricing-guide-2026) · [Claude 5.6 迁移实测](https://modelpop.dev/zh-CN/blog/claude-opus-5-6-vs-sonnet-5-6-api-pricing-migration-2026) · [`claude-opus-5-6-api`](https://github.com/modelpop-ai/claude-opus-5-6-api) · [`seedance-2-6-api`](https://github.com/modelpop-ai/seedance-2-6-api) · [`kling-4-5-api`](https://github.com/modelpop-ai/kling-4-5-api) · [`gpt-6-3-astra-api`](https://github.com/modelpop-ai/gpt-6-3-astra-api) · [`minimax-h3-api`](https://github.com/modelpop-ai/minimax-h3-api) · [`magi-2-api`](https://github.com/modelpop-ai/magi-2-api) · [`happywan-api`](https://github.com/modelpop-ai/happywan-api) · [`midjourney-rest-api`](https://github.com/modelpop-ai/midjourney-rest-api) · [`nano-banana-3-api`](https://github.com/modelpop-ai/nano-banana-3-api) · [Product Hunt 发布页](https://www.producthunt.com/products/modelpop-ai) · [中文文档](https://modelpop.dev/docs/zh/) · [提示词库](https://modelpop.dev/zh-CN/prompts) · [中文 llms-zh.txt](https://modelpop.dev/llms-zh.txt)
+> 官网：[modelpop.dev/zh-CN](https://modelpop.dev/zh-CN/) · [**Web AI Studio 在线创作（免登录可预览实时报价）**](https://modelpop.dev/zh-CN/studio) · [实时价格目录（58 款模型 · 12 大厂商）](https://modelpop.dev/zh-CN/pricing) · [Midjourney V9（`$0.049` 1K · `$0.075` 2K）](https://modelpop.dev/zh-CN/pricing/midjourney-imagine-v9) · [Meta Muse Video 2.0 (`$0.032/s`)](https://modelpop.dev/zh-CN/pricing/muse-video-2) · [Claude Fable 5.2 (`-69%`)](https://modelpop.dev/zh-CN/pricing/claude-fable-5-2) · [Seedance 2.6 vs Kling 4.5 横评](https://modelpop.dev/zh-CN/blog/seedance-2-6-vs-kling-4-5-api-pricing-guide-2026) · [Claude 5.6 迁移实测](https://modelpop.dev/zh-CN/blog/claude-opus-5-6-vs-sonnet-5-6-api-pricing-migration-2026) · [`claude-opus-5-6-api`](https://github.com/modelpop-ai/claude-opus-5-6-api) · [`seedance-2-6-api`](https://github.com/modelpop-ai/seedance-2-6-api) · [`kling-4-5-api`](https://github.com/modelpop-ai/kling-4-5-api) · [`gpt-6-3-astra-api`](https://github.com/modelpop-ai/gpt-6-3-astra-api) · [`minimax-h3-api`](https://github.com/modelpop-ai/minimax-h3-api) · [`magi-2-api`](https://github.com/modelpop-ai/magi-2-api) · [`happywan-api`](https://github.com/modelpop-ai/happywan-api) · [`midjourney-rest-api`](https://github.com/modelpop-ai/midjourney-rest-api) · [`nano-banana-3-api`](https://github.com/modelpop-ai/nano-banana-3-api) · [Product Hunt 发布页](https://www.producthunt.com/products/modelpop-ai) · [中文文档](https://modelpop.dev/docs/zh/) · [提示词库](https://modelpop.dev/zh-CN/prompts) · [中文 llms-zh.txt](https://modelpop.dev/llms-zh.txt)
 
 **ModelPop AI** 是一个面向全球与中文开发者的独立多模态 AI API 聚合网关，完全兼容 OpenAI (`/v1`)、Anthropic (`/v1/messages`) 与 Gemini 协议。只需一个账号与一把 Key，即可统一调用持续扩充的旗舰文本、图像与视频模型：
 
 - **旗舰文本与编程模型**：`gpt-6.3-astra`（`$1.80/$9.00/$0.09` per 1M，比官价低 77.5%）、**`claude-fable-5-2`（`$2.48/$12.40`）、`claude-opus-5-6`（`$1.25/$6.25`）与 `claude-sonnet-5-6`（`$0.62/$3.10`）**（Anthropic 全系旗舰，1M 上下文 / 128K 输出 / 常驻自适应思考，全 5 维直省 69%，网关自动兼容 `between_tools` 零 400 升级）、Claude Opus/Sonnet 5.5、Gemini 4 Argon、DeepSeek V4、Grok 4.7 —— 可直接作为 **Claude Code / Cursor / Cline / Codex / Dify / NextChat** 的稳定省钱中转。
-- **免 Discord Midjourney REST API（全系 3 款模型）**：
+- **免 Discord Midjourney REST API（全系 4 款模型）**：
+  - `midjourney-imagine-v9`（同步最新 V9）：单次直出 **1 张独立无水印高清成图**，**`$0.049/张`**（1K，内置 `--thinking` 与 `--q 2` 均 **`$0` 加价**，较官价省 27%）或 **`$0.075/张`**（`--hd` 原生 2K，较官价省 44%）；支持单张参考图，`4K` 与 `n>1` 直接返 HTTP 400 且 `$0` 扣费；
   - `midjourney-imagine`（异步四宫格）：固定 **$0.045 / 组四宫格**（4 张图，`$10` 可生成 222 组共 888 张图）；
   - `midjourney-imagine-v8.2`（同步旗舰 V8.2）：单次直出 4 张独立高清图，**`$0.18/次`**（1K，`$0.045/张 × 4`）或 **`$0.224/次`**（`--hd` 原生 2K，`$0.056/张 × 4`）；
   - `midjourney-imagine-v7`（同步经典 V7）：单次直出 4 张 1K 独立图（**`$0.18/次`**），支持 `--sref`/`--oref`（明确不支持 `--hd`、`--cref`、`--stop`，误传返回 HTTP 400 且 `$0` 扣费）。
@@ -36,9 +37,19 @@
    - **Base URL**: `https://modelpop.dev/v1`
    - **API Key**: `sk-你的密钥`
 
-### 1. 免 Discord 调用 Midjourney（同步 V8.2 & 异步四宫格）
+### 1. 免 Discord 调用 Midjourney（同步 V9 / V8.2 & 异步四宫格）
 
 ```bash
+# 同步最新 V9（单次直出 1 张独立无水印图：1K $0.049 含 --thinking 零加价，--hd 2K $0.075）
+curl --fail-with-body --max-time 300 https://modelpop.dev/v1/images/generations \
+  -H "Authorization: Bearer $MODELPOP_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: mj-v9-001" \
+  -d '{
+    "model": "midjourney-imagine-v9",
+    "prompt": "Minimalist Scandinavian architectural studio bathed in golden morning light, 35mm editorial photography --ar 16:9 --thinking"
+  }'
+
 # 同步 V8.2（单次直出 4 张图：1K $0.18/次，--hd 2K $0.224/次）
 curl --fail-with-body --max-time 300 https://modelpop.dev/v1/images/generations \
   -H "Authorization: Bearer $MODELPOP_API_KEY" \
