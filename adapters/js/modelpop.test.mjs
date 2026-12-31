@@ -363,3 +363,34 @@ test('fal.subscribe with muse-video-2 executes without default timeout reference
   assert.equal(calls[0].body.model, 'muse-video-2')
   assert.equal(calls[0].body.generate_audio, false)
 })
+
+test('happywan, muse-video-2 9:21/FLF audio, seedance-2.5 & MiniMax-H3 guards match live gateway', () => {
+  assert.throws(() => buildUnifiedVideoBody('muse-video-2', { prompt: 'x', duration: 5, ratio: '9:21' }), /9:21/)
+  const flf = buildUnifiedVideoBody('muse-video-2', {
+    prompt: 'x',
+    duration: 5,
+    imageUrl: 'https://e.com/a.png',
+    extra: { last_frame: 'https://e.com/b.png', generate_audio: false },
+  })
+  assert.equal(flf.generate_audio, true)
+
+  assert.throws(() => buildUnifiedVideoBody('happywan', { prompt: 'x', duration: -1 }), /4 and 45/)
+  assert.throws(() => buildUnifiedVideoBody('happywan', { prompt: 'x', duration: 3 }), /4 and 45/)
+  assert.throws(() => buildUnifiedVideoBody('happywan', { prompt: 'x', duration: 5, resolution: '4K' }), /480P/)
+  assert.throws(() => buildUnifiedVideoBody('happywan', { prompt: 'x', duration: 5, imageUrl: 'https://e.com/a.jpg', extra: { reference_images: ['https://e.com/b.jpg'] } }), /cannot mix/)
+
+  assert.throws(() => buildUnifiedVideoBody('seedance-2.5', { prompt: 'x', duration: 3 }), /4 and 30/)
+  const s25 = buildUnifiedVideoBody('seedance-2.5', {
+    prompt: 'x',
+    duration: 5,
+    imageUrl: 'https://e.com/a.png',
+    extra: { metadata: { content: [{ type: 'image_url', image_url: { url: 'https://e.com/a.png' }, role: 'first_frame' }] } },
+  })
+  assert.equal(s25.input_reference, undefined)
+
+  assert.throws(() => buildUnifiedVideoBody('MiniMax-H3', { prompt: 'x', duration: 5, resolution: '4K' }), /MiniMax-H3-Max/)
+  assert.throws(() => buildUnifiedVideoBody('MiniMax-H3', { prompt: 'x', duration: 16 }), /4 and 15/)
+  assert.throws(() => buildUnifiedVideoBody('MiniMax-H3', { prompt: 'x', duration: 5, extra: { video_urls: ['https://e.com/v.mp4'] } }), /MiniMax-H3-Max/)
+  const h3Max = buildUnifiedVideoBody('MiniMax-H3-Max', { prompt: 'x', duration: 20, resolution: '4K', ratio: '16:9' })
+  assert.equal(h3Max.resolution, '4K')
+})

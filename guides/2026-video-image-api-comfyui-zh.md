@@ -16,8 +16,8 @@
    - 不少 SDK 在只有 1 张首帧图时偷懒只塞 `input_reference`，但 Seedance 底层任务解码器实际读取 `metadata.content`（`{"type":"image_url","role":"first_frame","image_url":{"url":"..."}}`）。漏写 `metadata.content` 会导致请求不报错、视频照出，但直接退化成纯文生视频。
 2. **MiniMax-H3 多参考图不要同时传 `input_reference` 和 `metadata.content`**
    - `MiniMax-H3` 支持多图组合（前 9 张参考图免费，无需额外付费），但如果你同时把首帧塞进 `input_reference` 又放进 `metadata.content`，上游不去重会把首帧发两遍——不仅影响画面一致性，在 `MiniMax-H3-Max` 上还会多计 1 张超额图费用。
-3. **Wan 3.0 严禁「首尾帧 + 参考图」混传，且支持 `-1` 智能时长**
-   - `wan3.0-video` 明确区分「首尾帧模式（`first_frame` + `last_frame`）」与「多参考图模式（`reference_image`）」，混传或只传尾帧不传首帧会直接返回 `HTTP 400`。另外 `happywan`（Wan 4）与 `wan3.0-video` 均支持 `duration: -1` 智能时长，前端/节点校验如果把 `min` 写死成 `1` 会直接封死这个能力。
+3. **Wan 3.0 & HappyWan 严禁「首尾帧 + 不同参考图」混传，注意时长边界差异**
+   - `wan3.0-video` 与 `happywan` 均明确区分「首尾帧模式（`first_frame` + `last_frame`）」与「多参考图模式（`reference_image` / `reference_images`）」，混传或只传尾帧不传首帧会直接返回 `HTTP 400`。`wan3.0-video` 支持 `duration: -1` 智能时长，而 `happywan`（Wan 4）现要求明确整数秒 **`4–45s`**（禁用 `-1`）。
 4. **Multipart `/v1/images/edits` 图生图编辑的清晰度透传坑**
    - 本地上传 PNG 垫图编辑时，务必在 multipart 表单里**同时传 `resolution`、`imageSize` 和 `quality`**（例如均为 `2K` 或 `4K`），避免标准编辑转发链路跳过清晰度归一化导致“按高清计费却出低清图”。对于 **`Seedream5.5`**，则必须使用 `image`（单图或数组，不认 `images`）并显式传 `size`（`1K`/`2K` 或具体 `WxH`，像素上限 `4,624,220 px`、`n=1`）。
 
@@ -106,8 +106,8 @@ curl -sS https://modelpop.dev/v1/images/edits \
 | 模型 ID | 模态 | 实时公开单价（USD） | `$10` 预付大致产出 | 典型生产场景 |
 | :--- | :---: | :--- | :--- | :--- |
 | **`magi-2`** (Sand AI) | 视频 | 1080P `$0.072/s`（4–30s 整数时长，原生音画同出） | ~27 条 5s 1080P | 多参考（最多 10 图/5 视频/5 音频），比官价省 10%、比 fal.ai 省 28% |
-| **`MiniMax-H3`** | 视频 | 768P `$0.037/s` · 1080P `$0.049/s` · 2K `$0.061/s` | ~54 条 5s 768P | 高性价比漫剧/短视频，极速主通道覆盖 4–30s，前 9 张参考图免费 |
-| **`happywan`** (Wan 4) | 视频 | 480P `$0.028/s` · 720P `$0.056/s` · 1080P `$0.112/s` | ~35 条 5s 720P | 2–45s 长镜头、`-1` 智能时长、原生配音不加价 |
+| **`MiniMax-H3`** | 视频 | 768P `$0.037/s` · 1080P `$0.049/s` · 2K `$0.061/s` | ~54 条 5s 768P | 高性价比漫剧/短视频，4–15s，前 9 张参考图免费（4K/参考视频走 `MiniMax-H3-Max`） |
+| **`happywan`** (Wan 4) | 视频 | 480P `$0.028/s` · 720P `$0.056/s` · 1080P `$0.112/s` | ~35 条 5s 720P | 4–45s 整数长镜头、原生配音不加价（参考/编辑输入视频按输出单价计费） |
 | **`grok-imagine-video-1.5`** | 视频 | 480p `$0.029/s` · 720p `$0.049/s` | ~40 条 5s 720p | 极速动效与视觉特效短片 |
 | **`wan3.0-video`** | 视频 | 480P `$0.029/s` · 720P `$0.058/s` · 1080P `$0.116/s` | ~34 条 5s 720P | 稳定首尾帧过渡与多参考图控制 |
 | **`seedance-2.5-flash`** | 视频 | 720p `~$0.119/s`（`$5.5/1M` tokens） | ~16 条 5s 720p | 快速批量分镜生成 |

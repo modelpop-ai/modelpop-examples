@@ -1,6 +1,6 @@
 """Hybrid Production Video Router: Alibaba HappyWan (Wan 4) + ByteDance Seedance 2.5 on 1 API Key.
 
-- Long-form continuous shots (2–45s), dialogue, crowd scenes, up to 70 multimodal refs,
+- Long-form continuous shots (4–45s), dialogue, crowd scenes, up to 70 multimodal refs,
   video edit/extend -> `happywan` ($0.028/s 480P, $0.056/s 720P = $0.28/5s, $0.112/s 1080P;
   44% below Alibaba Intl / Kie.ai, 32% below Alibaba Global, 34% below Protoface 480P).
 - Native 4K hero commercial shots & peak motion-physics cuts -> `seedance-2.5-cn` (~$0.156/s 720p,

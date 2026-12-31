@@ -372,6 +372,52 @@ class ModelPopAdaptersTests(unittest.TestCase):
         self.assertEqual(muse_out["request_id"], "muse_1")
         self.assertEqual(calls[2]["body"]["generate_audio"], False)
 
+    def test_happywan_muse_seedance_minimax_live_gateway_guards(self) -> None:
+        with self.assertRaises(ValueError):
+            build_unified_video_body("muse-video-2", prompt="x", duration=5, ratio="9:21")
+        flf = build_unified_video_body(
+            "muse-video-2",
+            prompt="x",
+            duration=5,
+            image_url="https://e.com/a.png",
+            extra={"last_frame": "https://e.com/b.png", "generate_audio": False},
+        )
+        self.assertTrue(flf["generate_audio"])
+
+        for bad_dur in (-1, 2, 3, 46):
+            with self.assertRaises(ValueError):
+                build_unified_video_body("happywan", prompt="x", duration=bad_dur)
+        with self.assertRaises(ValueError):
+            build_unified_video_body("happywan", prompt="x", duration=5, resolution="4K")
+        with self.assertRaises(ValueError):
+            build_unified_video_body(
+                "happywan",
+                prompt="x",
+                duration=5,
+                image_url="https://e.com/a.jpg",
+                extra={"reference_images": ["https://e.com/b.jpg"]},
+            )
+
+        with self.assertRaises(ValueError):
+            build_unified_video_body("seedance-2.5", prompt="x", duration=3)
+        s25 = build_unified_video_body(
+            "seedance-2.5",
+            prompt="x",
+            duration=5,
+            image_url="https://e.com/a.png",
+            extra={"metadata": {"content": [{"type": "image_url", "image_url": {"url": "https://e.com/a.png"}, "role": "first_frame"}]}},
+        )
+        self.assertNotIn("input_reference", s25)
+
+        with self.assertRaises(ValueError):
+            build_unified_video_body("MiniMax-H3", prompt="x", duration=5, resolution="4K")
+        with self.assertRaises(ValueError):
+            build_unified_video_body("MiniMax-H3", prompt="x", duration=16)
+        with self.assertRaises(ValueError):
+            build_unified_video_body("MiniMax-H3", prompt="x", duration=5, extra={"video_urls": ["https://e.com/v.mp4"]})
+        h3_max = build_unified_video_body("MiniMax-H3-Max", prompt="x", duration=20, resolution="4K", ratio="16:9")
+        self.assertEqual(h3_max["resolution"], "4K")
+
 
 if __name__ == "__main__":
     unittest.main()

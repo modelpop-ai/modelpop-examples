@@ -68,7 +68,7 @@ MODEL_ALIASES: Dict[str, str] = {
     "seedance-2.0-pro": "seedance-2.0",
     "seedance-2.0-pro-cn": "seedance-2.0-cn",
     "doubao-seedance-2.0-fast": "seedance-2.0-fast",
-    # Alibaba HappyWan (Wan 4 / Black Falcon — Video, 2–45s, up to 50 ref images / 70 total ref assets)
+    # Alibaba HappyWan (Wan 4 / Black Falcon — Video, 4–45s, up to 50 ref images / 70 total ref assets)
     "alibaba/happywan": "happywan",
     "alibaba/happywan/text-to-video": "happywan",
     "alibaba/happywan/image-to-video": "happywan",
@@ -242,6 +242,13 @@ def build_unified_video_body(
             )
         if resolution and resolution.strip().upper() != "720P":
             raise ValueError(f"Meta Muse Video 2.0 ({canonical_model}) supports 720P resolution only (got {resolution!r}).")
+        clean_ratio = str(ratio or "").strip()
+        allowed_muse_ratios = ("16:9", "9:16", "1:1", "4:3", "3:4", "21:9")
+        if clean_ratio and clean_ratio.lower() not in ("auto", "adaptive") and clean_ratio not in allowed_muse_ratios:
+            raise ValueError(
+                f"Meta Muse Video 2.0 ({canonical_model}) supports aspect ratios {', '.join(allowed_muse_ratios)} "
+                f"only (got {ratio!r}; 9:21 is not supported)."
+            )
         clean_img = str(image_url or "").strip()
         audio_opt = clean_extra.pop("generate_audio", True)
         last_frame = str(clean_extra.pop("last_frame", "") or clean_extra.pop("last_frame_url", "") or "").strip()
@@ -268,10 +275,11 @@ def build_unified_video_body(
             "duration": dur,
             "seconds": str(dur),
             "resolution": "720P",
-            "generate_audio": bool(audio_opt) if isinstance(audio_opt, bool) else True,
+            # First+last frame interpolation requires synchronized native audio.
+            "generate_audio": True if last_frame else (bool(audio_opt) if isinstance(audio_opt, bool) else True),
         }
-        if ratio and ratio.lower() not in ("auto", "adaptive"):
-            payload["aspect_ratio"] = ratio
+        if clean_ratio and clean_ratio.lower() not in ("auto", "adaptive"):
+            payload["aspect_ratio"] = clean_ratio
         if clean_img:
             payload["first_frame"] = clean_img
         if last_frame:
@@ -398,18 +406,24 @@ def build_unified_video_body(
         return payload
 
     if family == "doubao":
+        lower = canonical_model.lower()
+        max_dur = 12 if ("1.5" in lower or "1.0" in lower) else (15 if "2.0" in lower else 30)
+        if duration is not None and duration != "":
+            if isinstance(duration, bool) or not isinstance(norm_dur, int) or (norm_dur != -1 and (norm_dur < 4 or norm_dur > max_dur)):
+                raise ValueError(f"{canonical_model} requires an integer duration between 4 and {max_dur} seconds (or -1 for auto; got {duration!r}).")
         res_lower = resolution.strip().lower() if resolution else None
         existing_meta = dict(clean_extra.pop("metadata")) if isinstance(clean_extra.get("metadata"), dict) else {}
         if res_lower and "resolution" not in existing_meta:
             existing_meta["resolution"] = res_lower
         if ratio and "ratio" not in existing_meta:
             existing_meta["ratio"] = ratio
+        has_meta_content = isinstance(existing_meta.get("content"), list) and len(existing_meta["content"]) > 0
         payload: Dict[str, Any] = {"model": canonical_model, "prompt": prompt}
         if norm_dur is not None:
             payload["seconds"] = norm_dur
         if res_lower:
             payload["size"] = res_lower
-        if image_url:
+        if image_url and not has_meta_content:
             payload["images"] = [image_url]
             payload["input_reference"] = image_url
         if existing_meta:
@@ -431,17 +445,32 @@ def build_unified_video_body(
         return payload
 
     if family == "hailuo":
+        lower = canonical_model.lower()
+        is_h3_max = "h3-max" in lower or "h3_max" in lower
+        max_dur = 30 if is_h3_max else 15
+        if duration is not None and duration != "":
+            if isinstance(duration, bool) or not isinstance(norm_dur, int) or norm_dur < 4 or norm_dur > max_dur:
+                raise ValueError(f"{canonical_model} requires an integer duration between 4 and {max_dur} seconds (got {duration!r}).")
+        res_upper = resolution.strip().upper() if resolution else None
+        allowed_res = ("768P", "1080P", "2K", "4K") if is_h3_max else ("768P", "1080P", "2K")
+        if res_upper and res_upper not in allowed_res:
+            hint = " (use MiniMax-H3-Max for 4K)" if not is_h3_max and res_upper == "4K" else ""
+            raise ValueError(f"{canonical_model} supports {', '.join(allowed_res)} resolution only{hint} (got {resolution!r}).")
+        ref_vids = list(clean_extra.get("videos") or []) + list(clean_extra.get("video_urls") or [])
+        if not is_h3_max and ref_vids:
+            raise ValueError("MiniMax-H3 does not support reference videos (use MiniMax-H3-Max for reference video input).")
         existing_meta = dict(clean_extra.pop("metadata")) if isinstance(clean_extra.get("metadata"), dict) else {}
         if ratio and "ratio" not in existing_meta:
             existing_meta["ratio"] = ratio
+        has_meta_content = isinstance(existing_meta.get("content"), list) and len(existing_meta["content"]) > 0
         payload = {"model": canonical_model, "prompt": prompt}
         if norm_dur is not None:
             payload["duration"] = norm_dur
-        if resolution:
-            payload["resolution"] = resolution.strip().upper()
+        if res_upper:
+            payload["resolution"] = res_upper
         if ratio:
             payload["ratio"] = ratio
-        if image_url:
+        if image_url and not has_meta_content:
             payload["input_reference"] = image_url
         if existing_meta:
             payload["metadata"] = existing_meta
@@ -449,15 +478,41 @@ def build_unified_video_body(
         return payload
 
     if family == "happywan":
+        if duration is not None and duration != "":
+            if isinstance(duration, bool) or not isinstance(norm_dur, int) or norm_dur < 4 or norm_dur > 45:
+                raise ValueError(
+                    f"HappyWan ({canonical_model}) requires an integer duration between 4 and 45 seconds "
+                    f"(got {duration!r}; auto/-1 is not supported)."
+                )
+        res_upper = resolution.strip().upper() if resolution else None
+        if res_upper and res_upper not in ("480P", "720P", "1080P"):
+            raise ValueError(f"HappyWan ({canonical_model}) supports 480P, 720P, or 1080P resolution only (got {resolution!r}).")
+        clean_img = str(image_url or "").strip()
+        last_frame = str(clean_extra.get("last_frame") or clean_extra.get("last_frame_url") or "").strip()
+        if last_frame and not clean_img:
+            raise ValueError(f"HappyWan ({canonical_model}) requires image_url (first_frame) whenever last_frame is set.")
+        ref_imgs = list(dict.fromkeys(str(u).strip() for u in (clean_extra.get("reference_images") or []) if str(u or "").strip()))
+        videos = list(dict.fromkeys(str(u).strip() for u in (list(clean_extra.get("videos") or []) + list(clean_extra.get("video_urls") or [])) if str(u or "").strip()))
+        audios = list(dict.fromkeys(str(u).strip() for u in (list(clean_extra.get("audios") or []) + list(clean_extra.get("audio_urls") or [])) if str(u or "").strip()))
+        for candidate in [clean_img, last_frame, *ref_imgs, *videos, *audios]:
+            if candidate and not candidate.lower().startswith("https://"):
+                raise ValueError(f"HappyWan ({canonical_model}) requires public https:// media URLs.")
+        frame_set = {u for u in (clean_img, last_frame) if u}
+        if frame_set:
+            if videos or audios:
+                raise ValueError(f"HappyWan ({canonical_model}) cannot mix first_frame/last_frame with reference videos or audios.")
+            if any(u not in frame_set for u in ref_imgs):
+                raise ValueError(f"HappyWan ({canonical_model}) cannot mix first_frame/last_frame with different reference_images URLs.")
+            clean_extra.pop("reference_images", None)
         payload = {"model": canonical_model, "prompt": prompt}
         if norm_dur is not None:
             payload["duration"] = norm_dur
-        if resolution:
-            payload["resolution"] = resolution.strip().upper()
+        if res_upper:
+            payload["resolution"] = res_upper
         if ratio:
             payload["ratio"] = ratio
-        if image_url:
-            payload["first_frame"] = image_url
+        if clean_img:
+            payload["first_frame"] = clean_img
         payload.update(clean_extra)
         return payload
 

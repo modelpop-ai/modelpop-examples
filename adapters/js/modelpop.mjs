@@ -63,7 +63,7 @@ export const MODEL_ALIASES = Object.freeze({
   'seedance-2.0-pro-cn': 'seedance-2.0-cn',
   'doubao-seedance-2.0-fast': 'seedance-2.0-fast',
 
-  // Alibaba HappyWan (Wan 4 / Black Falcon — Video, 2–45s, up to 50 ref images / 70 total ref assets)
+  // Alibaba HappyWan (Wan 4 / Black Falcon — Video, 4–45s, up to 50 ref images / 70 total ref assets)
   'alibaba/happywan': 'happywan',
   'alibaba/happywan/text-to-video': 'happywan',
   'alibaba/happywan/image-to-video': 'happywan',
@@ -209,6 +209,13 @@ export function buildUnifiedVideoBody(canonicalModel, { prompt, imageUrl, durati
     if (resolution && String(resolution).trim().toUpperCase() !== '720P') {
       throw new Error(`Meta Muse Video 2.0 (${canonicalModel}) supports 720P resolution only (got ${resolution}).`)
     }
+    const cleanRatio = ratio ? String(ratio).trim() : ''
+    const allowedMuseRatios = new Set(['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'])
+    if (cleanRatio && !['auto', 'adaptive'].includes(cleanRatio.toLowerCase()) && !allowedMuseRatios.has(cleanRatio)) {
+      throw new Error(
+        `Meta Muse Video 2.0 (${canonicalModel}) supports aspect ratios 16:9, 9:16, 1:1, 4:3, 3:4, or 21:9 only (got ${ratio}; 9:21 is not supported).`
+      )
+    }
     const cleanImg = imageUrl ? String(imageUrl).trim() : ''
     const {
       generate_audio: audioOpt,
@@ -243,8 +250,9 @@ export function buildUnifiedVideoBody(canonicalModel, { prompt, imageUrl, durati
       duration: dur,
       seconds: String(dur),
       resolution: '720P',
-      ...(ratio && ratio !== 'auto' && ratio !== 'adaptive' ? { aspect_ratio: ratio } : {}),
-      generate_audio: typeof audioOpt === 'boolean' ? audioOpt : true,
+      ...(cleanRatio && !['auto', 'adaptive'].includes(cleanRatio.toLowerCase()) ? { aspect_ratio: cleanRatio } : {}),
+      // First+last frame interpolation requires synchronized native audio.
+      generate_audio: lastFrame ? true : (typeof audioOpt === 'boolean' ? audioOpt : true),
       ...(cleanImg ? { first_frame: cleanImg } : {}),
       ...(lastFrame ? { last_frame: lastFrame } : {}),
       ...(refs.length > 0 ? { images: refs } : {}),
@@ -384,6 +392,13 @@ export function buildUnifiedVideoBody(canonicalModel, { prompt, imageUrl, durati
   }
 
   if (family === 'doubao') {
+    const lower = canonicalModel.toLowerCase()
+    const maxDur = lower.includes('1.5') || lower.includes('1.0') ? 12 : lower.includes('2.0') ? 15 : 30
+    if (duration !== undefined && duration !== null && duration !== '') {
+      if (typeof duration === 'boolean' || !Number.isInteger(normDuration) || (normDuration !== -1 && (normDuration < 4 || normDuration > maxDur))) {
+        throw new Error(`${canonicalModel} requires an integer duration between 4 and ${maxDur} seconds (or -1 for auto; got ${duration}).`)
+      }
+    }
     const resLower = resolution ? String(resolution).trim().toLowerCase() : undefined
     const existingMeta =
       cleanExtra.metadata && typeof cleanExtra.metadata === 'object' && !Array.isArray(cleanExtra.metadata)
@@ -393,12 +408,13 @@ export function buildUnifiedVideoBody(canonicalModel, { prompt, imageUrl, durati
     if (resLower && existingMeta.resolution === undefined) existingMeta.resolution = resLower
     if (ratio && existingMeta.ratio === undefined) existingMeta.ratio = ratio
 
+    const hasMetaContent = Array.isArray(existingMeta.content) && existingMeta.content.length > 0
     const body = {
       model: canonicalModel,
       prompt,
       ...(normDuration !== undefined ? { seconds: normDuration } : {}),
       ...(resLower ? { size: resLower } : {}),
-      ...(imageUrl ? { images: [imageUrl], input_reference: imageUrl } : {}),
+      ...(imageUrl && !hasMetaContent ? { images: [imageUrl], input_reference: imageUrl } : {}),
       ...(Object.keys(existingMeta).length > 0 ? { metadata: existingMeta } : {}),
       ...cleanExtra,
     }
@@ -419,34 +435,88 @@ export function buildUnifiedVideoBody(canonicalModel, { prompt, imageUrl, durati
   }
 
   if (family === 'hailuo') {
+    const lower = canonicalModel.toLowerCase()
+    const isH3Max = lower.includes('h3-max') || lower.includes('h3_max')
+    const maxDur = isH3Max ? 30 : 15
+    if (duration !== undefined && duration !== null && duration !== '') {
+      if (typeof duration === 'boolean' || !Number.isInteger(normDuration) || normDuration < 4 || normDuration > maxDur) {
+        throw new Error(`${canonicalModel} requires an integer duration between 4 and ${maxDur} seconds (got ${duration}).`)
+      }
+    }
     const resUpper = resolution ? String(resolution).trim().toUpperCase() : undefined
+    const allowedRes = isH3Max ? ['768P', '1080P', '2K', '4K'] : ['768P', '1080P', '2K']
+    if (resUpper && !allowedRes.includes(resUpper)) {
+      const hint = !isH3Max && resUpper === '4K' ? ' (use MiniMax-H3-Max for 4K)' : ''
+      throw new Error(`${canonicalModel} supports ${allowedRes.join(', ')} resolution only${hint} (got ${resolution}).`)
+    }
+    const refVids = [
+      ...(Array.isArray(cleanExtra.videos) ? cleanExtra.videos : []),
+      ...(Array.isArray(cleanExtra.video_urls) ? cleanExtra.video_urls : []),
+    ].filter(Boolean)
+    if (!isH3Max && refVids.length > 0) {
+      throw new Error('MiniMax-H3 does not support reference videos (use MiniMax-H3-Max for reference video input).')
+    }
     const existingMeta =
       cleanExtra.metadata && typeof cleanExtra.metadata === 'object' && !Array.isArray(cleanExtra.metadata)
         ? { ...cleanExtra.metadata }
         : {}
     delete cleanExtra.metadata
     if (ratio && existingMeta.ratio === undefined) existingMeta.ratio = ratio
+    const hasMetaContent = Array.isArray(existingMeta.content) && existingMeta.content.length > 0
     return {
       model: canonicalModel,
       prompt,
       ...(normDuration !== undefined ? { duration: normDuration } : {}),
       ...(resUpper ? { resolution: resUpper } : {}),
       ...(ratio ? { ratio } : {}),
-      ...(imageUrl ? { input_reference: imageUrl } : {}),
+      ...(imageUrl && !hasMetaContent ? { input_reference: imageUrl } : {}),
       ...(Object.keys(existingMeta).length > 0 ? { metadata: existingMeta } : {}),
       ...cleanExtra,
     }
   }
 
   if (family === 'happywan') {
+    if (duration !== undefined && duration !== null && duration !== '') {
+      if (typeof duration === 'boolean' || !Number.isInteger(normDuration) || normDuration < 4 || normDuration > 45) {
+        throw new Error(
+          `HappyWan (${canonicalModel}) requires an integer duration between 4 and 45 seconds (got ${duration}; auto/-1 is not supported).`
+        )
+      }
+    }
     const resUpper = resolution ? String(resolution).trim().toUpperCase() : undefined
+    if (resUpper && !['480P', '720P', '1080P'].includes(resUpper)) {
+      throw new Error(`HappyWan (${canonicalModel}) supports 480P, 720P, or 1080P resolution only (got ${resolution}).`)
+    }
+    const cleanImg = imageUrl ? String(imageUrl).trim() : ''
+    const lastFrame = String(cleanExtra.last_frame || cleanExtra.last_frame_url || '').trim()
+    if (lastFrame && !cleanImg) {
+      throw new Error(`HappyWan (${canonicalModel}) requires imageUrl (first_frame) whenever last_frame is set.`)
+    }
+    const refImgs = [...new Set((Array.isArray(cleanExtra.reference_images) ? cleanExtra.reference_images : []).map((u) => String(u || '').trim()).filter(Boolean))]
+    const videos = [...new Set([...(Array.isArray(cleanExtra.videos) ? cleanExtra.videos : []), ...(Array.isArray(cleanExtra.video_urls) ? cleanExtra.video_urls : [])].map((u) => String(u || '').trim()).filter(Boolean))]
+    const audios = [...new Set([...(Array.isArray(cleanExtra.audios) ? cleanExtra.audios : []), ...(Array.isArray(cleanExtra.audio_urls) ? cleanExtra.audio_urls : [])].map((u) => String(u || '').trim()).filter(Boolean))]
+    for (const candidate of [cleanImg, lastFrame, ...refImgs, ...videos, ...audios]) {
+      if (candidate && !/^https:\/\//i.test(candidate)) {
+        throw new Error(`HappyWan (${canonicalModel}) requires public https:// media URLs.`)
+      }
+    }
+    const frameSet = new Set([cleanImg, lastFrame].filter(Boolean))
+    if (frameSet.size > 0) {
+      if (videos.length > 0 || audios.length > 0) {
+        throw new Error(`HappyWan (${canonicalModel}) cannot mix first_frame/last_frame with reference videos or audios.`)
+      }
+      if (refImgs.some((u) => !frameSet.has(u))) {
+        throw new Error(`HappyWan (${canonicalModel}) cannot mix first_frame/last_frame with different reference_images URLs.`)
+      }
+      delete cleanExtra.reference_images
+    }
     return {
       model: canonicalModel,
       prompt,
       ...(normDuration !== undefined ? { duration: normDuration } : {}),
       ...(resUpper ? { resolution: resUpper } : {}),
       ...(ratio ? { ratio } : {}),
-      ...(imageUrl ? { first_frame: imageUrl } : {}),
+      ...(cleanImg ? { first_frame: cleanImg } : {}),
       ...cleanExtra,
     }
   }
