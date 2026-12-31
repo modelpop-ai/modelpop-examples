@@ -34,7 +34,7 @@ All prices below match the live catalog at [`https://modelpop.dev/api/pricing`](
 | `gpt-image-2.6-flare` / `sunburst` | Image | Flare **`$0.011`** (1K/2K), **`$0.015`** (4K) · Sunburst **`$0.012`** (1K/2K), **`$0.016`** (4K) (`79%–90%` off) | **~909 images** (Flare) | `POST /v1/images/generations` |
 | `nano-banana-2.1` / `nano-banana-pro` | Image | 2.1: **`$0.018`** (1K/2K), **`$0.022`** (4K) · Pro: **`$0.024`** (1K), **`$0.027`** (2K), **`$0.0295`** (4K) | **~416–555 images** (1K/2K) | `POST /v1/images/generations` |
 | `nano-banana-3` | Image | 1K/2K `$0.019/img` · 4K `$0.024/img` (43%–82% off Google/WaveSpeedAI/fal.ai; transparency, 14 refs) | **~526 (1K/2K) / ~416 (4K)** | `POST /v1/images/generations` & `/edits` |
-| `midjourney-imagine-v9` | Image | Sync 1 standalone artwork/call (No Discord): **`$0.049/call`** 1K (`--thinking` & `--q 2` `$0` extra, `~42%` lower vs `$0.085` grid proxies) · **`$0.075/call`** native 2K `--hd` (`~12%` lower vs `$0.085` proxies); 1 ref image supported; `4K`/`n>1` rejected at `$0` | **~204 artworks (1K) / ~133 (2K)** | `POST /v1/images/generations` (sync) |
+| `midjourney-imagine-v9` | Image | Sync **4 pre-split zero-watermark PNGs/call** (No Discord): **`$0.049/img × 4 = $0.196/call`** 1K (`--thinking` & `--q 2` `$0` extra) · **`$0.075/img × 4 = $0.300/call`** native 2K `--hd`; omit `n` or `n=1`/`n=4`; up to 4 ref imgs; `4K` rejected at `$0` | **~51 calls / ~204 PNGs (1K) · ~33 calls / ~132 PNGs (2K)** | `POST /v1/images/generations` (sync) |
 | `midjourney-imagine` | Image | `$0.045` flat / 4-image async grid (No Discord) | **222 grids (888 images)** | `POST /generations` (async) |
 | `midjourney-imagine-v8.2` / `v7` | Image | Sync 4-image calls: 1K `$0.045/img × 4` (**`$0.18/call`**) · V8.2 `--hd` 2K `$0.056/img × 4` (**`$0.224/call`**); V7 does **not** support `--hd`/`--cref`/`--stop` (HTTP 400, `$0`) | **55 calls (220 images)** | `POST /v1/images/generations` (sync) |
 
@@ -171,7 +171,7 @@ curl -X POST https://modelpop.dev/v1/videos \
 Call Midjourney directly over REST without Discord bots or monthly seats:
 
 ```bash
-# Sync Midjourney V9 (1 standalone zero-watermark artwork/call: $0.049 1K incl. --thinking & --q 2 at $0; $0.075 native 2K --hd)
+# Sync Midjourney V9 (4 pre-split zero-watermark PNGs/call: $0.049×4 = $0.196 1K incl. --thinking & --q 2 at $0; $0.075×4 = $0.300 native 2K --hd)
 curl --fail-with-body --max-time 300 https://modelpop.dev/v1/images/generations \
   -H "Authorization: Bearer $MODELPOP_API_KEY" \
   -H "Content-Type: application/json" \
@@ -191,7 +191,7 @@ curl --fail-with-body --max-time 300 https://modelpop.dev/v1/images/generations 
   }'
 ```
 
-*(Note: Sync `midjourney-imagine-v9` returns 1 standalone zero-watermark artwork per call at `$0.049` 1K (`--thinking` & `--q 2` at `$0` extra, `~42%` lower per call vs `$0.085` 3rd-party REST grid proxies) or `$0.075` native 2K `--hd` (`~12%` lower vs `$0.085` proxies), supports 1 reference image, and rejects `4K`/`n>1` with HTTP 400 at `$0`; sync `midjourney-imagine-v8.2` returns 4 separate images per call at `$0.18/call` 1K or `$0.224/call` `--hd` 2K; `midjourney-imagine-v7` is 1K only and rejects `--hd`, `--cref`, and `--stop` with HTTP 400 at `$0` charge; async `midjourney-imagine` bills `$0.045` flat per 4-image grid. Live V9 pricing & guides: [Midjourney V9 Pricing](https://modelpop.dev/pricing/midjourney-imagine-v9) · [Midjourney V9 vs V8.2 Audit](https://modelpop.dev/blog/midjourney-v9-vs-v8-2-rest-api-without-discord-2026) · [Midjourney V8.2 vs V7 REST API Without Discord (2026)](https://modelpop.dev/blog/midjourney-v8-2-vs-v7-rest-api-without-discord-2026) · [Midjourney Async REST Guide](https://modelpop.dev/blog/midjourney-api-without-discord-pricing-2026))*
+*(Note: Sync `midjourney-imagine-v9` returns **4 pre-split zero-watermark PNGs per call** at `$0.049/img × 4 = $0.196/call` 1K (`--thinking` & `--q 2` at `$0` extra) or `$0.075/img × 4 = $0.300/call` native 2K `--hd`, accepts omit `n` or `n=1`/`n=4` and up to 4 reference images, and rejects `4K` or invalid `n` with HTTP 400 at `$0`; sync `midjourney-imagine-v8.2` returns 4 separate images per call at `$0.18/call` 1K or `$0.224/call` `--hd` 2K; `midjourney-imagine-v7` is 1K only and rejects `--hd`, `--cref`, and `--stop` with HTTP 400 at `$0` charge; async `midjourney-imagine` bills `$0.045` flat per 4-image grid — `47%` below `$0.085` third-party grid proxies. Live V9 pricing & guides: [Midjourney V9 Pricing](https://modelpop.dev/pricing/midjourney-imagine-v9) · [Midjourney V9 vs V8.2 Audit](https://modelpop.dev/blog/midjourney-v9-vs-v8-2-rest-api-without-discord-2026) · [Midjourney V8.2 vs V7 REST API Without Discord (2026)](https://modelpop.dev/blog/midjourney-v8-2-vs-v7-rest-api-without-discord-2026) · [Midjourney Async REST Guide](https://modelpop.dev/blog/midjourney-api-without-discord-pricing-2026))*
 
 ---
 

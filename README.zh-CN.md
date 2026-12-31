@@ -8,7 +8,7 @@
 
 - **旗舰文本与编程模型**：`gpt-6.3-astra`（`$1.80/$9.00/$0.09` per 1M，比官价低 77.5%）、**`claude-fable-5-2`（`$2.48/$12.40`）、`claude-opus-5-6`（`$1.25/$6.25`）与 `claude-sonnet-5-6`（`$0.62/$3.10`）**（Anthropic 全系旗舰，1M 上下文 / 128K 输出 / 常驻自适应思考，全 5 维直省 69%，网关自动兼容 `between_tools` 零 400 升级）、Claude Opus/Sonnet 5.5、Gemini 4 Argon、DeepSeek V4、Grok 4.7 —— 可直接作为 **Claude Code / Cursor / Cline / Codex / Dify / NextChat** 的稳定省钱中转。
 - **免 Discord Midjourney REST API（全系 4 款模型）**：
-  - `midjourney-imagine-v9`（同步最新 V9）：单次直出 **1 张独立无水印高清成图**，**`$0.049/次`**（1K，内置 `--thinking` 与 `--q 2` 均 **`$0` 加价**，较 `$0.085` 第三方四图代理省约 42%）或 **`$0.075/次`**（`--hd` 原生 2K，较 `$0.085` 代理省约 12%、较官方 HD `--thinking` 省 36%–68%）；支持单张参考图，`4K` 与 `n>1` 直接返 HTTP 400 且 `$0` 扣费；
+  - `midjourney-imagine-v9`（同步最新 V9）：单次直出 **4 张独立无水印高清成图**，**`$0.049/张 × 4 = $0.196/次`**（1K，内置 `--thinking` 与 `--q 2` 均 **`$0` 加价**）或 **`$0.075/张 × 4 = $0.300/次`**（`--hd` 原生 2K）；可省略 `n` 或传 `n=1`/`n=4`，支持最多 4 张参考图，`4K` 与非法 `n` 直接返 HTTP 400 且 `$0` 扣费；
   - `midjourney-imagine`（异步四宫格）：固定 **$0.045 / 组四宫格**（4 张图，`$10` 可生成 222 组共 888 张图）；
   - `midjourney-imagine-v8.2`（同步旗舰 V8.2）：单次直出 4 张独立高清图，**`$0.18/次`**（1K，`$0.045/张 × 4`）或 **`$0.224/次`**（`--hd` 原生 2K，`$0.056/张 × 4`）；
   - `midjourney-imagine-v7`（同步经典 V7）：单次直出 4 张 1K 独立图（**`$0.18/次`**），支持 `--sref`/`--oref`（明确不支持 `--hd`、`--cref`、`--stop`，误传返回 HTTP 400 且 `$0` 扣费）。
@@ -40,7 +40,7 @@
 ### 1. 免 Discord 调用 Midjourney（同步 V9 / V8.2 & 异步四宫格）
 
 ```bash
-# 同步最新 V9（单次直出 1 张独立无水印图：1K $0.049 含 --thinking 零加价，--hd 2K $0.075）
+# 同步最新 V9（单次直出 4 张独立无水印图：1K $0.049×4=$0.196 含 --thinking 零加价，--hd 2K $0.075×4=$0.300）
 curl --fail-with-body --max-time 300 https://modelpop.dev/v1/images/generations \
   -H "Authorization: Bearer $MODELPOP_API_KEY" \
   -H "Content-Type: application/json" \
