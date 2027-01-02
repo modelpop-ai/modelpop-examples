@@ -1,5 +1,5 @@
 {
-  "name": "ModelPop AI — Automated Image & Video Pipeline (Midjourney V8.2 / GPT Image 2.6 + Grok/Wan Video)",
+  "name": "ModelPop AI — Durable Keyframe-to-Video Pipeline (n8n 2.x Safe + Pre-Flight Spec/Storage + Fixed I2V)",
   "nodes": [
     {
       "parameters": {},
@@ -7,44 +7,174 @@
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [240, 300]
+      "position": [140, 320]
     },
     {
       "parameters": {
-        "values": {
-          "string": [
+        "assignments": {
+          "assignments": [
             {
+              "id": "assign-prompt",
               "name": "prompt",
-              "value": "Cinematic studio product shot of a matte cobalt ceramic pour-over coffee dripper on warm travertine stone, soft golden morning sunlight, 35mm editorial photography"
+              "value": "Cinematic studio product shot of a matte cobalt ceramic pour-over coffee dripper on warm travertine stone, soft golden morning sunlight, 35mm editorial photography",
+              "type": "string"
             },
             {
+              "id": "assign-motion",
+              "name": "video_prompt",
+              "value": "Smooth slow dolly-in camera movement with subtle steam rising in warm morning sunlight",
+              "type": "string"
+            },
+            {
+              "id": "assign-img-model",
               "name": "image_model",
-              "value": "gpt-image-2.6-flare"
+              "value": "gpt-image-2.6-flare",
+              "type": "string"
             },
             {
+              "id": "assign-vid-model",
               "name": "video_model",
-              "value": "grok-imagine-video-1.5"
+              "value": "grok-imagine-video-1.5",
+              "type": "string"
+            },
+            {
+              "id": "assign-endpoint-mode",
+              "name": "video_endpoint_mode",
+              "value": "native_xai",
+              "type": "string"
+            },
+            {
+              "id": "assign-duration",
+              "name": "duration",
+              "value": 5,
+              "type": "number"
+            },
+            {
+              "id": "assign-resolution",
+              "name": "resolution",
+              "value": "720p",
+              "type": "string"
+            },
+            {
+              "id": "assign-aspect",
+              "name": "aspect_ratio",
+              "value": "16:9",
+              "type": "string"
+            },
+            {
+              "id": "assign-state-dir",
+              "name": "state_dir",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "assign-poll-sec",
+              "name": "poll_interval_seconds",
+              "value": 15,
+              "type": "number"
+            },
+            {
+              "id": "assign-max-attempts",
+              "name": "max_attempts",
+              "value": 40,
+              "type": "number"
+            },
+            {
+              "id": "assign-max-err",
+              "name": "max_consecutive_errors",
+              "value": 5,
+              "type": "number"
             }
           ]
-        }
+        },
+        "options": {}
       },
       "id": "set-params",
       "name": "Set Creative Brief",
       "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [360, 320]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Pre-flight validation runs BEFORE any paid image or video API call.\nconst brief = $input.item.json || {};\nconst prompt = String(brief.prompt || '').trim();\nconst videoPrompt = String(brief.video_prompt || brief.prompt || '').trim();\nconst imageModel = String(brief.image_model || '').trim();\nconst model = String(brief.video_model || '').trim();\nconst lower = model.toLowerCase();\nconst mode = String(brief.video_endpoint_mode || (lower.startsWith('grok-imagine-video') ? 'native_xai' : 'unified_videos')).trim();\nconst duration = Number(brief.duration);\nconst resolutionRaw = String(brief.resolution || '').trim();\nconst resolutionLower = resolutionRaw.toLowerCase();\nconst aspectRatio = String(brief.aspect_ratio || '16:9').trim();\nconst stateDirRaw = String(brief.state_dir || '').trim();\n\nif (!prompt) {\n  throw new Error('Pre-flight failed (0 paid calls): prompt is required in Set Creative Brief.');\n}\nif (!videoPrompt) {\n  throw new Error('Pre-flight failed (0 paid calls): video_prompt is required in Set Creative Brief.');\n}\nif (!imageModel) {\n  throw new Error('Pre-flight failed (0 paid calls): image_model is required in Set Creative Brief.');\n}\nif (!model) {\n  throw new Error('Pre-flight failed (0 paid calls): video_model is required in Set Creative Brief.');\n}\nif (!['native_xai', 'unified_videos'].includes(mode)) {\n  throw new Error(`Pre-flight failed (0 paid calls): video_endpoint_mode must be 'native_xai' or 'unified_videos' (got '${mode}').`);\n}\n\n// Explicit writable persistent directory required (n8n 2.x blocks env var access by default and restricts file access to ~/.n8n-files).\nif (!stateDirRaw) {\n  throw new Error(\n    'Pre-flight failed (0 paid calls): state_dir is empty. Set state_dir in Set Creative Brief to an existing, writable, persistent absolute directory allowed by n8n (default allowed directory in n8n 2.x is your n8n user\\'s ~/.n8n-files, e.g. /home/node/.n8n-files/modelpop-tasks).'\n  );\n}\nif (stateDirRaw.startsWith('~') || stateDirRaw.includes('..') || !/^(\\/|[A-Za-z]:[\\\\/])/.test(stateDirRaw)) {\n  throw new Error(\n    `Pre-flight failed (0 paid calls): state_dir must be a clean absolute path without '~' or '..' (got '${stateDirRaw}'). Example: /home/node/.n8n-files/modelpop-tasks`\n  );\n}\nconst stateDir = stateDirRaw.replace(/[\\\\/]+$/, '');\n\n// Keep model IDs and resolutions aligned with the public catalog. Duration and ratio limits are specified separately.\nconst MODEL_SPECS = {\n  'grok-imagine-video-1.5': { modes: ['native_xai', 'unified_videos'], minDur: 1, maxDur: 15, resolutions: ['480p', '720p', '1080p'], resCase: 'lower', ratios: ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '21:9', '5:2'] },\n  'muse-video-2': { modes: ['unified_videos'], minDur: 4, maxDur: 30, resolutions: ['720P'], resCase: 'upper', fixedResolution: '720P', ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'] },\n  'kling-4.5-preview': { modes: ['unified_videos'], minDur: 4, maxDur: 45, resolutions: ['1080P'], resCase: 'upper', fixedResolution: '1080P', ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'] },\n  'magi-2': { modes: ['unified_videos'], minDur: 4, maxDur: 30, resolutions: ['1080P'], resCase: 'upper', fixedResolution: '1080P', ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'] },\n  'seedance-2.6': { modes: ['unified_videos'], minDur: 4, maxDur: 30, resolutions: ['720p', '1080p', '4k'], resCase: 'lower', ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'] },\n  'seedance-2.6-flash': { modes: ['unified_videos'], minDur: 4, maxDur: 30, resolutions: ['720p', '1080p'], resCase: 'lower', ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'] },\n  'happywan': { modes: ['unified_videos'], minDur: 4, maxDur: 45, resolutions: ['480P', '720P', '1080P'], resCase: 'upper', ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'] },\n  'minimax-h3': { modes: ['unified_videos'], minDur: 4, maxDur: 15, resolutions: ['768P', '1080P', '2K'], resCase: 'upper', ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'] },\n  'minimax-h3-max': { modes: ['unified_videos'], minDur: 4, maxDur: 30, resolutions: ['768P', '1080P', '2K', '4K'], resCase: 'upper', ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'] },\n  'seedance-2.5': { modes: ['unified_videos'], minDur: 4, maxDur: 30, resolutions: ['480p', '720p', '1080p'], resCase: 'lower', ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'] },\n  'seedance-2.5-cn': { modes: ['unified_videos'], minDur: 4, maxDur: 30, resolutions: ['480p', '720p', '1080p', '4k'], resCase: 'lower', ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'] },\n  'seedance-2.5-flash': { modes: ['unified_videos'], minDur: 4, maxDur: 30, resolutions: ['480p', '720p'], resCase: 'lower', ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'] },\n  'seedance-2.5-flash-cn': { modes: ['unified_videos'], minDur: 4, maxDur: 30, resolutions: ['480p', '720p'], resCase: 'lower', ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'] },\n  'seedance-2.0': { modes: ['unified_videos'], minDur: 4, maxDur: 15, resolutions: ['480p', '720p', '1080p'], resCase: 'lower', ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'] },\n  'seedance-2.0-cn': { modes: ['unified_videos'], minDur: 4, maxDur: 15, resolutions: ['480p', '720p', '1080p', '4k'], resCase: 'lower', ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'] },\n  'seedance-2.0-fast': { modes: ['unified_videos'], minDur: 4, maxDur: 15, resolutions: ['480p', '720p'], resCase: 'lower', ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'] },\n  'seedance-2.0-fast-cn': { modes: ['unified_videos'], minDur: 4, maxDur: 15, resolutions: ['480p', '720p'], resCase: 'lower', ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'] },\n  'seedance-2.0-mini': { modes: ['unified_videos'], minDur: 4, maxDur: 15, resolutions: ['480p', '720p'], resCase: 'lower', ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'] },\n  'seedance-2.0-mini-cn': { modes: ['unified_videos'], minDur: 4, maxDur: 15, resolutions: ['480p', '720p'], resCase: 'lower', ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'] },\n  'wan3.0-video': { modes: ['unified_videos'], minDur: 2, maxDur: 30, resolutions: ['480P', '720P', '1080P'], resCase: 'upper', ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'] },\n  'wan3.0-video-prime': { modes: ['unified_videos'], minDur: 2, maxDur: 30, resolutions: ['480P', '720P', '1080P'], resCase: 'upper', ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'] },\n};\n\nconst spec = MODEL_SPECS[lower];\nif (!spec) {\n  throw new Error(\n    `Pre-flight failed (0 paid calls): unsupported video_model '${model}'. Supported models: ${Object.keys(MODEL_SPECS).join(', ')}.`\n  );\n}\nif (!spec.modes.includes(mode)) {\n  throw new Error(\n    `Pre-flight failed (0 paid calls): '${model}' requires video_endpoint_mode in [${spec.modes.join(', ')}] (got '${mode}').`\n  );\n}\nif (!Number.isInteger(duration) || duration < spec.minDur || duration > spec.maxDur) {\n  throw new Error(\n    `Pre-flight failed (0 paid calls): '${model}' requires integer duration ${spec.minDur}-${spec.maxDur}s (got '${brief.duration}').`\n  );\n}\n\nconst allowedLower = spec.resolutions.map((r) => r.toLowerCase());\nif (!resolutionLower || !allowedLower.includes(resolutionLower)) {\n  const fixedHint = spec.fixedResolution\n    ? ` (${model} is fixed at ${spec.fixedResolution} and will not silently override your resolution)`\n    : '';\n  throw new Error(\n    `Pre-flight failed (0 paid calls): '${model}' supports resolution ${spec.resolutions.join(', ')} only${fixedHint} (got '${resolutionRaw || '(empty)'}').`\n  );\n}\nconst canonicalResolution = spec.resolutions[allowedLower.indexOf(resolutionLower)];\n\nif (!spec.ratios.includes(aspectRatio)) {\n  throw new Error(\n    `Pre-flight failed (0 paid calls): '${model}' supports aspect_ratio ${spec.ratios.join(', ')} only (got '${aspectRatio}').`\n  );\n}\n\nconst pollInterval = Number(brief.poll_interval_seconds ?? 15);\nconst maxAttempts = Number(brief.max_attempts ?? 40);\nconst maxConsecErr = Number(brief.max_consecutive_errors ?? 5);\nif (!Number.isFinite(pollInterval) || pollInterval < 1) {\n  throw new Error(`Pre-flight failed (0 paid calls): poll_interval_seconds must be >= 1 (got '${brief.poll_interval_seconds}').`);\n}\nif (!Number.isInteger(maxAttempts) || maxAttempts < 1) {\n  throw new Error(`Pre-flight failed (0 paid calls): max_attempts must be an integer >= 1 (got '${brief.max_attempts}').`);\n}\nif (!Number.isInteger(maxConsecErr) || maxConsecErr < 1) {\n  throw new Error(`Pre-flight failed (0 paid calls): max_consecutive_errors must be an integer >= 1 (got '${brief.max_consecutive_errors}').`);\n}\n\nconst nowIso = new Date().toISOString();\nconst runKey = `${nowIso.replace(/[^0-9]/g, '').slice(0, 14)}-${Math.random().toString(36).slice(2, 8)}`;\nconst submitUrl = mode === 'native_xai'\n  ? 'https://modelpop.dev/v1/videos/generations'\n  : 'https://modelpop.dev/v1/videos';\nconst stateFile = `${stateDir}/modelpop-video-task-${runKey}.json`;\n\nreturn {\n  json: {\n    stage: 'preflight',\n    run_key: runKey,\n    idempotency_key: `n8n-vid-${runKey}`,\n    prompt,\n    video_prompt: videoPrompt,\n    image_model: imageModel,\n    video_model: model,\n    video_endpoint_mode: mode,\n    submit_url: submitUrl,\n    duration,\n    resolution: canonicalResolution,\n    aspect_ratio: aspectRatio,\n    state_dir: stateDir,\n    state_file: stateFile,\n    poll_interval_seconds: pollInterval,\n    max_attempts: maxAttempts,\n    max_consecutive_errors: maxConsecErr,\n    preflight_checked_at: nowIso,\n  },\n};\n"
+      },
+      "id": "preflight-validate",
+      "name": "Pre-Flight Validate Config & Specs",
+      "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [460, 300]
+      "position": [580, 320]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "options": {
+          "fileName": "preflight-probe.json"
+        }
+      },
+      "id": "preflight-to-json",
+      "name": "Convert Preflight Probe To JSON",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [800, 320]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Pre-Flight Validate Config & Specs').first().json.state_file }}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "preflight-write",
+      "name": "Preflight Write State File",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [1020, 320]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "={{ $('Pre-Flight Validate Config & Specs').first().json.state_file }}",
+        "options": {}
+      },
+      "id": "preflight-read",
+      "name": "Preflight Read-Back State File",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [1240, 320]
+    },
+    {
+      "parameters": {
+        "operation": "fromJson",
+        "options": {}
+      },
+      "id": "preflight-parse",
+      "name": "Preflight Parse State JSON",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [1460, 320]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const preflight = $('Pre-Flight Validate Config & Specs').first().json || {};\nconst incoming = $input.item.json || {};\nlet loaded = incoming;\nif (incoming && Array.isArray(incoming.data) && incoming.data[0] && typeof incoming.data[0] === 'object') {\n  loaded = incoming.data[0];\n} else if (incoming && typeof incoming.data === 'object' && incoming.data !== null && !Array.isArray(incoming.data)) {\n  loaded = incoming.data;\n} else if (Array.isArray(incoming) && incoming[0] && typeof incoming[0] === 'object') {\n  loaded = incoming[0];\n}\n\nif (!loaded || loaded.run_key !== preflight.run_key) {\n  throw new Error(\n    `Pre-flight storage verification failed (0 paid calls): read-back from '${preflight.state_file}' did not match run_key '${preflight.run_key}'. Check file permissions and n8n N8N_RESTRICT_FILE_ACCESS_TO before running paid generation.`\n  );\n}\n\nreturn {\n  json: {\n    ...preflight,\n    storage_preflight_verified: true,\n  },\n};\n"
+      },
+      "id": "preflight-verify",
+      "name": "Verify Preflight Storage",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1680, 320]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "https://modelpop.dev/v1/images/generations",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            {
-              "name": "Authorization",
-              "value": "=Bearer {{ $env.MODELPOP_API_KEY }}"
-            },
             {
               "name": "Content-Type",
               "value": "application/json"
@@ -53,7 +183,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"model\": \"{{ $json.image_model }}\",\n  \"prompt\": \"{{ $json.prompt }}\",\n  \"size\": \"1024x1024\",\n  \"n\": 1\n}",
+        "jsonBody": "={{ JSON.stringify({ model: $json.image_model, prompt: $json.prompt, size: '1024x1024', n: 1 }) }}",
         "options": {
           "timeout": 120000
         }
@@ -62,37 +192,369 @@
       "name": "Generate Keyframe Image (ModelPop)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [700, 300]
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_MODELPOP_HEADER_AUTH_CREDENTIAL_ID",
+          "name": "ModelPop API Key (Header Auth)"
+        }
+      },
+      "position": [1900, 320]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const cfg = $('Verify Preflight Storage').first().json || {};\nconst imgResp = $input.item.json || {};\n\nfunction extractKeyframeUrl(resp) {\n  const first = Array.isArray(resp.data) ? resp.data[0] : null;\n  const raw = first && typeof first.url === 'string' ? first.url.trim() : '';\n  if (!raw || !/^https:\\/\\//i.test(raw)) {\n    throw new Error(\n      'Keyframe image URL is missing or not a valid https:// URL in Generate Keyframe Image response. Stopping before video submission to prevent silent fallback to text-to-video.'\n    );\n  }\n  return raw;\n}\n\nconst keyframeUrl = extractKeyframeUrl(imgResp);\nconst model = cfg.video_model;\nconst lower = model.toLowerCase();\nconst mode = cfg.video_endpoint_mode;\nconst videoPrompt = cfg.video_prompt;\nconst duration = cfg.duration;\nconst resolution = cfg.resolution;\nconst aspectRatio = cfg.aspect_ratio;\n\nlet requestBody;\nif (mode === 'native_xai') {\n  // Native xAI /v1/videos/generations reads `image: { url }` (or `image` string), NOT top-level `image_url`.\n  requestBody = {\n    model,\n    prompt: videoPrompt,\n    image: { url: keyframeUrl },\n    duration,\n    resolution,\n    aspect_ratio: aspectRatio,\n  };\n} else if (lower === 'muse-video-2') {\n  requestBody = {\n    model,\n    prompt: videoPrompt,\n    duration,\n    seconds: String(duration),\n    resolution,\n    aspect_ratio: aspectRatio,\n    generate_audio: true,\n    first_frame: keyframeUrl,\n  };\n} else if (lower === 'seedance-2.6' || lower === 'seedance-2.6-flash') {\n  requestBody = {\n    model,\n    prompt: videoPrompt,\n    duration,\n    seconds: String(duration),\n    resolution,\n    aspect_ratio: aspectRatio,\n    images: [keyframeUrl],\n  };\n} else if (lower === 'kling-4.5-preview') {\n  requestBody = {\n    model,\n    prompt: videoPrompt,\n    duration,\n    seconds: String(duration),\n    resolution,\n    aspect_ratio: aspectRatio,\n    start_image_url: keyframeUrl,\n  };\n} else if (lower === 'happywan') {\n  requestBody = {\n    model,\n    prompt: videoPrompt,\n    duration,\n    seconds: String(duration),\n    resolution,\n    ratio: aspectRatio,\n    audio: true,\n    output_format: 'mp4',\n    first_frame: keyframeUrl,\n  };\n} else if (lower === 'magi-2') {\n  requestBody = {\n    model,\n    prompt: videoPrompt,\n    duration,\n    seconds: String(duration),\n    resolution,\n    ratio: aspectRatio,\n    generate_audio: true,\n    images: [{ url: keyframeUrl, role: 'first_frame' }],\n  };\n} else if (lower.startsWith('grok-imagine-video')) {\n  requestBody = {\n    model,\n    prompt: videoPrompt,\n    duration,\n    resolution,\n    aspect_ratio: aspectRatio,\n    input_reference: keyframeUrl,\n  };\n} else if (lower.startsWith('seedance-')) {\n  requestBody = {\n    model,\n    prompt: videoPrompt,\n    seconds: duration,\n    size: resolution,\n    metadata: { resolution, ratio: aspectRatio },\n    input_reference: keyframeUrl,\n    images: [keyframeUrl],\n  };\n} else if (lower.startsWith('minimax-h3')) {\n  requestBody = {\n    model,\n    prompt: videoPrompt,\n    duration,\n    seconds: String(duration),\n    resolution,\n    ratio: aspectRatio,\n    metadata: { ratio: aspectRatio },\n    input_reference: keyframeUrl,\n  };\n} else {\n  requestBody = {\n    model,\n    prompt: videoPrompt,\n    duration,\n    seconds: String(duration),\n    resolution,\n    ratio: aspectRatio,\n    images: [keyframeUrl],\n  };\n}\n\nreturn {\n  json: {\n    ...cfg,\n    keyframe_url: keyframeUrl,\n    request_body: requestBody,\n    submitted_at: new Date().toISOString(),\n  },\n};\n"
+      },
+      "id": "validate-build-video",
+      "name": "Validate Keyframe & Build Video Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2120, 320]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "https://modelpop.dev/v1/videos/generations",
+        "url": "={{ $json.submit_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
-              "name": "Authorization",
-              "value": "=Bearer {{ $env.MODELPOP_API_KEY }}"
-            },
-            {
               "name": "Content-Type",
               "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.idempotency_key }}"
             }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"model\": \"{{ $('Set Creative Brief').item.json.video_model }}\",\n  \"prompt\": \"Smooth slow dolly-in camera movement with subtle steam rising in warm morning sunlight\",\n  \"image_url\": \"{{ $json.data[0].url }}\",\n  \"duration\": 5,\n  \"resolution\": \"720p\"\n}",
+        "jsonBody": "={{ JSON.stringify($json.request_body) }}",
         "options": {
-          "timeout": 120000
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
         }
       },
       "id": "submit-video",
       "name": "Submit Video Task (ModelPop)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [960, 300]
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_MODELPOP_HEADER_AUTH_CREDENTIAL_ID",
+          "name": "ModelPop API Key (Header Auth)"
+        }
+      },
+      "position": [2340, 320]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Strictly read ONLY the Submit Video Task HTTP response (never upstream brief/image IDs).\nconst submitContext = $('Validate Keyframe & Build Video Payload').first().json || {};\nconst rawResp = $input.item.json || {};\nconst statusCode = Number(rawResp.statusCode ?? rawResp.status ?? 0);\nconst body = rawResp && typeof rawResp.body === 'object' && rawResp.body !== null\n  ? rawResp.body\n  : (typeof rawResp.body === 'string' ? (() => { try { return JSON.parse(rawResp.body); } catch { return {}; } })() : {});\n\nfunction pickNonEmptyString(...candidates) {\n  for (const c of candidates) {\n    if (typeof c === 'string' && c.trim()) return c.trim();\n  }\n  return '';\n}\n\n// Native /v1/videos/generations returns `request_id`; unified /v1/videos returns `id` or `task_id`.\nconst taskId = (statusCode >= 200 && statusCode < 300 && !body.error)\n  ? pickNonEmptyString(\n      body.request_id,\n      body.id,\n      body.task_id,\n      body.data && typeof body.data === 'object' ? body.data.request_id : '',\n      body.data && typeof body.data === 'object' ? body.data.id : '',\n      body.data && typeof body.data === 'object' ? body.data.task_id : ''\n    )\n  : '';\n\nif (!taskId) {\n  const errMsg = pickNonEmptyString(\n    typeof rawResp.error === 'string' ? rawResp.error : '',\n    rawResp.error && rawResp.error.message,\n    body.error && body.error.message,\n    typeof body.error === 'string' ? body.error : '',\n    body.message,\n    statusCode ? `Submit returned HTTP ${statusCode} without request_id/id/task_id` : 'Submit timed out or returned no HTTP response'\n  );\n  return {\n    json: {\n      has_task_id: false,\n      confirmed_status: 'submit_unconfirmed',\n      outcome: 'submit_ambiguous_or_failed',\n      lookup_status: 'submit_error',\n      task_id: null,\n      id_source: null,\n      submit_http_status: statusCode || null,\n      idempotency_key: submitContext.idempotency_key,\n      submit_url: submitContext.submit_url,\n      video_endpoint_mode: submitContext.video_endpoint_mode,\n      model: submitContext.video_model,\n      submitted_at: submitContext.submitted_at,\n      state_file: submitContext.state_file,\n      error: errMsg,\n      next_step: 'STOP — do NOT blindly re-run submit. Inspect the original execution and ModelPop Usage Logs (Idempotency-Key above) to verify whether a task was created before retrying.',\n    },\n  };\n}\n\nconst idSource = body.request_id ? 'request_id' : (body.id ? 'id' : (body.task_id ? 'task_id' : 'data'));\nconst pollUrl = `https://modelpop.dev/v1/videos/${encodeURIComponent(taskId)}`;\n\nreturn {\n  json: {\n    stage: 'submitted',\n    has_task_id: true,\n    confirmed_status: 'submitted',\n    outcome: 'submitted',\n    lookup_status: 'pending_first_poll',\n    task_id: taskId,\n    id_source: idSource,\n    submit_http_status: statusCode,\n    idempotency_key: submitContext.idempotency_key,\n    submit_url: submitContext.submit_url,\n    poll_url: pollUrl,\n    video_endpoint_mode: submitContext.video_endpoint_mode,\n    model: submitContext.video_model,\n    resolution: submitContext.resolution,\n    duration: submitContext.duration,\n    keyframe_url: submitContext.keyframe_url,\n    submitted_at: submitContext.submitted_at,\n    updated_at: new Date().toISOString(),\n    state_file: submitContext.state_file,\n    poll_interval_seconds: submitContext.poll_interval_seconds,\n    max_attempts: submitContext.max_attempts,\n    max_consecutive_errors: submitContext.max_consecutive_errors,\n    attempt: 0,\n    consecutive_errors: 0,\n    video_url: null,\n    last_poll_error: null,\n    last_poll_response: null,\n    error: null,\n  },\n};\n"
+      },
+      "id": "extract-task-state",
+      "name": "Extract & Prepare Task State",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2560, 320]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-has-task-id",
+              "leftValue": "={{ $json.has_task_id }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-has-task-id",
+      "name": "Has Task ID?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [2780, 320]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "options": {
+          "fileName": "task-state.json"
+        }
+      },
+      "id": "convert-initial-state",
+      "name": "Convert Initial State To JSON",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [3000, 220]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Extract & Prepare Task State').first().json.state_file }}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "persist-initial-state",
+      "name": "Persist Initial Task State (Before Poll)",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "onError": "continueRegularOutput",
+      "position": [3220, 220]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const state = $('Extract & Prepare Task State').first().json || {};\nconst writeRes = $input.item.json || {};\nconst rawErr = writeRes.error;\nconst writeErr = typeof rawErr === 'string'\n  ? rawErr.trim()\n  : (rawErr && typeof rawErr.message === 'string' ? rawErr.message.trim() : '');\n\nconst writeFailed = !writeRes.fileName && Boolean(writeErr);\n\nif (writeFailed) {\n  return {\n    json: {\n      ...state,\n      persisted_before_poll: false,\n      outcome: 'persist_failed_manual_recovery_required',\n      lookup_status: 'storage_write_failed',\n      storage_error: writeErr,\n      error: `Video task WAS submitted (task_id='${state.task_id}'), but writing '${state.state_file}' failed (${writeErr}). Stopping before polling so you can save this task_id immediately.`,\n      manual_recovery: {\n        do_not_resubmit: true,\n        task_id: state.task_id,\n        id_source: state.id_source,\n        poll_url: state.poll_url,\n        idempotency_key: state.idempotency_key,\n        resume_workflow: 'Run resume-timed-out-video-task.json with state_file empty and task_id set to the task_id above (0 POSTs).',\n        mcp_tool: { name: 'modelpop_get_generation_task', arguments: { task_type: 'video', task_id: state.task_id } },\n      },\n    },\n  };\n}\n\nreturn {\n  json: {\n    ...state,\n    persisted_before_poll: true,\n    storage_error: null,\n  },\n};\n"
+      },
+      "id": "init-poll-loop",
+      "name": "Check Initial Persist & Init Poll",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [3440, 220]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-persist-ok",
+              "leftValue": "={{ $json.persisted_before_poll }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-persist-ok",
+      "name": "Initial Persist OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [3660, 220]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Expose task_id and manual recovery instructions clearly when post-submit disk write fails.\nreturn { json: { ...$input.item.json } };\n"
+      },
+      "id": "report-persist-fail",
+      "name": "Report Persist Failure (Preserve Task ID)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [3880, 420]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Carries latest poll loop state across every Wait -> GET -> Evaluate iteration.\nreturn { json: { ...$input.item.json } };\n"
+      },
+      "id": "prepare-poll-ctx",
+      "name": "Prepare Poll Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [3880, 180]
+    },
+    {
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ $json.poll_interval_seconds }}",
+        "unit": "seconds"
+      },
+      "id": "wait-before-poll",
+      "name": "Wait Before Poll",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [4100, 180]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.poll_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "poll-video",
+      "name": "Poll Video Status (GET)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_MODELPOP_HEADER_AUTH_CREDENTIAL_ID",
+          "name": "ModelPop API Key (Header Auth)"
+        }
+      },
+      "position": [4320, 180]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const ctx = $('Prepare Poll Context').last().json || {};\nconst resp = $input.item.json || {};\nconst statusCode = Number(resp.statusCode ?? resp.status ?? 0);\nconst rawBody = resp.body;\nconst hasNetworkError = Boolean(resp.error) || statusCode === 0;\n\nlet body = null;\nif (rawBody && typeof rawBody === 'object' && !Array.isArray(rawBody)) {\n  body = rawBody;\n} else if (typeof rawBody === 'string' && rawBody.trim()) {\n  try {\n    const parsed = JSON.parse(rawBody);\n    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) body = parsed;\n  } catch {\n    body = null;\n  }\n}\n\nconst nextAttempt = Number(ctx.attempt || 0) + 1;\nconst maxAttempts = Math.max(1, Number(ctx.max_attempts || 40));\nconst maxConsecErr = Math.max(1, Number(ctx.max_consecutive_errors || 5));\nconst nowIso = new Date().toISOString();\nconst priorConfirmed = ctx.confirmed_status || 'submitted';\nconst priorVideoUrl = typeof ctx.video_url === 'string' && ctx.video_url.trim() ? ctx.video_url.trim() : null;\nconst hadConfirmedSuccess = priorConfirmed === 'succeeded' && Boolean(priorVideoUrl);\n\nfunction pickUrl(...candidates) {\n  for (const c of candidates) {\n    if (typeof c === 'string') {\n      const trimmed = c.trim();\n      if (/^https?:\\/\\//i.test(trimmed) || trimmed.startsWith('/v1/media/')) return trimmed;\n    }\n  }\n  return '';\n}\n\nfunction extractVideoUrl(b) {\n  if (!b || typeof b !== 'object') return '';\n  const dataObj = b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? b.data : null;\n  const dataFirst = Array.isArray(b.data) && b.data[0] && typeof b.data[0] === 'object' ? b.data[0] : null;\n  return pickUrl(\n    b.video && typeof b.video === 'object' ? b.video.url : '',\n    b.video_url,\n    b.url,\n    b.output && typeof b.output === 'object' ? b.output.video_url : '',\n    b.output && typeof b.output === 'object' ? b.output.url : '',\n    b.artifacts && b.artifacts.video ? b.artifacts.video.url : '',\n    dataObj && dataObj.video ? dataObj.video.url : '',\n    dataObj ? dataObj.video_url : '',\n    dataObj ? dataObj.url : '',\n    dataFirst ? dataFirst.url : '',\n    dataFirst ? dataFirst.video_url : ''\n  );\n}\n\nfunction extractErrorMessage(b, r, code) {\n  if (r && typeof r.error === 'string' && r.error.trim()) return r.error.trim();\n  if (r && r.error && typeof r.error.message === 'string' && r.error.message.trim()) return r.error.message.trim();\n  if (b && b.error && typeof b.error.message === 'string' && b.error.message.trim()) return b.error.message.trim();\n  if (b && typeof b.error === 'string' && b.error.trim()) return b.error.trim();\n  if (b && typeof b.fail_reason === 'string' && b.fail_reason.trim()) return b.fail_reason.trim();\n  if (b && typeof b.message === 'string' && b.message.trim()) return b.message.trim();\n  return code ? `HTTP ${code}` : 'Transient poll network error';\n}\n\nconst rawResponseSnippet = body !== null\n  ? body\n  : (typeof rawBody === 'string' && rawBody.trim() ? rawBody.slice(0, 500) : null);\n\nconst base = {\n  ...ctx,\n  attempt: nextAttempt,\n  last_http_status: statusCode || null,\n  updated_at: nowIso,\n  confirmed_status: priorConfirmed,\n  video_url: priorVideoUrl,\n  should_write_state: true,\n};\n\n// 1. Non-retryable 4xx lookup errors (400/401/403/404/422) — NEVER mark remote task `failed` or erase confirmed video_url!\nif (!hasNetworkError && statusCode >= 400 && statusCode < 500 && statusCode !== 429) {\n  const errMsg = `Poll lookup HTTP ${statusCode}: ${extractErrorMessage(body, resp, statusCode)}`;\n  return {\n    json: {\n      ...base,\n      consecutive_errors: 0,\n      outcome: 'poll_lookup_error',\n      lookup_status: 'http_4xx_error',\n      confirmed_status: priorConfirmed,\n      video_url: priorVideoUrl,\n      last_poll_error: errMsg,\n      last_poll_response: rawResponseSnippet,\n      error: errMsg,\n      should_write_state: !hadConfirmedSuccess,\n      next_step: 'Poll request failed (credential, permissions, or task_id lookup error). This does NOT mean the remote video failed or was refunded. Check your Header Auth credential and task_id; do NOT resubmit generation.',\n    },\n  };\n}\n\n// 2. Transient transport / 429 / 5xx / malformed non-202 JSON (HTTP 202 empty body stays pending)\nif (hasNetworkError || statusCode === 429 || statusCode >= 500 || (statusCode !== 202 && !body)) {\n  const consec = Number(ctx.consecutive_errors || 0) + 1;\n  const errMsg = extractErrorMessage(body, resp, statusCode);\n  if (consec >= maxConsecErr) {\n    return {\n      json: {\n        ...base,\n        consecutive_errors: consec,\n        outcome: 'poll_error_aborted',\n        lookup_status: 'transient_error_aborted',\n        confirmed_status: priorConfirmed,\n        video_url: priorVideoUrl,\n        last_poll_error: errMsg,\n        last_poll_response: rawResponseSnippet,\n        error: `Aborted after ${consec} consecutive poll errors (${errMsg}). Task was NOT marked failed and NOT resubmitted.`,\n        should_write_state: !hadConfirmedSuccess,\n        next_step: 'Run resume-timed-out-video-task.json with state_file or task_id, or call MCP modelpop_get_generation_task (task_type=\"video\").',\n      },\n    };\n  }\n  if (nextAttempt >= maxAttempts) {\n    return {\n      json: {\n        ...base,\n        consecutive_errors: consec,\n        outcome: 'timed_out',\n        lookup_status: 'timed_out',\n        confirmed_status: priorConfirmed,\n        video_url: priorVideoUrl,\n        last_poll_error: errMsg,\n        last_poll_response: rawResponseSnippet,\n        error: `Reached max_attempts (${maxAttempts}) while poll was encountering transient errors (${errMsg}). Task was NOT marked failed and NOT resubmitted.`,\n        should_write_state: !hadConfirmedSuccess,\n        next_step: 'Run resume-timed-out-video-task.json with state_file or task_id, or call MCP modelpop_get_generation_task (task_type=\"video\").',\n      },\n    };\n  }\n  return {\n    json: {\n      ...base,\n      consecutive_errors: consec,\n      outcome: 'pending',\n      lookup_status: 'transient_retry',\n      last_poll_error: errMsg,\n      last_poll_response: rawResponseSnippet,\n      error: errMsg,\n    },\n  };\n}\n\nconst remoteStatus = String((body && (body.status || body.state || (body.data && body.data.status))) || '').trim().toLowerCase();\n\n// 3. Explicit pending / HTTP 202 (native xAI returns HTTP 202 + status='pending', or empty 202)\nif (statusCode === 202 || ['pending', 'queued', 'in_progress', 'processing', 'running', 'submitted', 'not_start'].includes(remoteStatus)) {\n  const nextConfirmed = hadConfirmedSuccess ? 'succeeded' : 'pending';\n  if (nextAttempt >= maxAttempts) {\n    return {\n      json: {\n        ...base,\n        consecutive_errors: 0,\n        remote_status: remoteStatus || 'pending',\n        confirmed_status: nextConfirmed,\n        outcome: 'timed_out',\n        lookup_status: 'timed_out',\n        video_url: priorVideoUrl,\n        last_poll_error: null,\n        last_poll_response: rawResponseSnippet,\n        error: null,\n        should_write_state: !hadConfirmedSuccess,\n        next_step: 'Polling window ended while render is still active. Do NOT resubmit — run resume-timed-out-video-task.json with state_file or task_id, or call MCP modelpop_get_generation_task (task_type=\"video\").',\n      },\n    };\n  }\n  return {\n    json: {\n      ...base,\n      consecutive_errors: 0,\n      remote_status: remoteStatus || 'pending',\n      confirmed_status: nextConfirmed,\n      outcome: 'pending',\n      lookup_status: 'ok',\n      video_url: priorVideoUrl,\n      last_poll_error: null,\n      last_poll_response: rawResponseSnippet,\n      error: null,\n    },\n  };\n}\n\n// 4. Explicit remote failure (HTTP 200 terminal failure status)\nif (['failed', 'fail', 'failure', 'error', 'expired', 'cancelled', 'canceled'].includes(remoteStatus)) {\n  const errMsg = extractErrorMessage(body, resp, statusCode);\n  return {\n    json: {\n      ...base,\n      consecutive_errors: 0,\n      remote_status: remoteStatus,\n      confirmed_status: 'failed',\n      outcome: 'failed',\n      lookup_status: 'ok',\n      video_url: null,\n      last_poll_error: null,\n      last_poll_response: rawResponseSnippet,\n      error: errMsg,\n      should_write_state: true,\n      next_step: 'Remote task reported explicit failure. Verify credit release / final settlement in your ModelPop Usage Logs; adjust prompt/inputs before creating a new task.',\n    },\n  };\n}\n\n// 5. Explicit completion — MUST verify a playable video artifact URL exists!\nif (['done', 'completed', 'succeeded', 'success'].includes(remoteStatus)) {\n  const videoUrl = extractVideoUrl(body);\n  if (!videoUrl) {\n    return {\n      json: {\n        ...base,\n        consecutive_errors: 0,\n        remote_status: remoteStatus,\n        confirmed_status: hadConfirmedSuccess ? 'succeeded' : 'completed_no_artifact',\n        outcome: 'completed_no_artifact',\n        lookup_status: 'ok',\n        video_url: priorVideoUrl,\n        last_poll_error: null,\n        last_poll_response: rawResponseSnippet,\n        error: 'Task reported completion status without a playable video URL (for example, moderated/filtered output). Not reporting delivery success and NOT resubmitting.',\n        should_write_state: !hadConfirmedSuccess,\n        next_step: 'Inspect the raw poll payload and ModelPop Usage Logs for this task_id before deciding whether to modify the prompt.',\n      },\n    };\n  }\n  return {\n    json: {\n      ...base,\n      stage: 'completed',\n      consecutive_errors: 0,\n      remote_status: remoteStatus,\n      confirmed_status: 'succeeded',\n      outcome: 'succeeded',\n      lookup_status: 'ok',\n      video_url: videoUrl,\n      last_poll_error: null,\n      last_poll_response: rawResponseSnippet,\n      error: null,\n      should_write_state: true,\n      next_step: null,\n    },\n  };\n}\n\n// 6. Unrecognized status on HTTP 200 — treat as transient/unknown without reporting success or resubmitting\nconst consec = Number(ctx.consecutive_errors || 0) + 1;\nif (consec >= maxConsecErr || nextAttempt >= maxAttempts) {\n  return {\n    json: {\n      ...base,\n      consecutive_errors: consec,\n      remote_status: remoteStatus || 'unknown',\n      confirmed_status: priorConfirmed,\n      outcome: 'poll_error_aborted',\n      lookup_status: 'unrecognized_status_aborted',\n      video_url: priorVideoUrl,\n      last_poll_error: `Unrecognized status '${remoteStatus || 'empty'}' on HTTP ${statusCode}`,\n      last_poll_response: rawResponseSnippet,\n      error: `Unrecognized status '${remoteStatus || 'empty'}' on HTTP ${statusCode}. Stopped without marking success or resubmitting.`,\n      should_write_state: !hadConfirmedSuccess,\n      next_step: 'Inspect task_id via resume-timed-out-video-task.json or MCP modelpop_get_generation_task.',\n    },\n  };\n}\nreturn {\n  json: {\n    ...base,\n    consecutive_errors: consec,\n    remote_status: remoteStatus || 'unknown',\n    confirmed_status: priorConfirmed,\n    outcome: 'pending',\n    lookup_status: 'unrecognized_status_retry',\n    video_url: priorVideoUrl,\n    last_poll_error: `Unrecognized status '${remoteStatus || 'empty'}'`,\n    last_poll_response: rawResponseSnippet,\n    error: `Unrecognized status '${remoteStatus || 'empty'}'`,\n  },\n};\n"
+      },
+      "id": "evaluate-poll",
+      "name": "Evaluate Poll Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [4540, 180]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-is-pending",
+              "leftValue": "={{ $json.outcome }}",
+              "rightValue": "pending",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-still-pending",
+      "name": "Still Pending?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [4760, 180]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-should-write-final",
+              "leftValue": "={{ $json.should_write_state }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-should-write-final",
+      "name": "Should Update State File?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [4980, 280]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "options": {
+          "fileName": "task-state.json"
+        }
+      },
+      "id": "convert-final-state",
+      "name": "Convert Final State To JSON",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [5200, 200]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Evaluate Poll Response').last().json.state_file }}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "persist-final-state",
+      "name": "Update Persisted Task State",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "onError": "continueRegularOutput",
+      "position": [5420, 200]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const finalState = $('Evaluate Poll Response').last().json;\nconst incoming = $input.item.json || {};\nconst rawErr = incoming.error;\nconst writeWarn = typeof rawErr === 'string'\n  ? rawErr.trim()\n  : (rawErr && typeof rawErr.message === 'string' ? rawErr.message.trim() : '');\nconst writeFailed = !incoming.fileName && Boolean(writeWarn);\nreturn {\n  json: {\n    ...finalState,\n    ...(writeFailed && finalState.should_write_state ? { final_state_write_warning: writeWarn } : {}),\n  },\n};\n"
+      },
+      "id": "finalize-output",
+      "name": "Finalize Pipeline Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [5640, 280]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Submit failed or timed out without returning a task_id — stop cleanly with zero resubmit.\nreturn { json: { ...$input.item.json } };\n"
+      },
+      "id": "stop-missing-task-id",
+      "name": "Stop On Missing Task ID (No Resubmit)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [3000, 440]
     }
   ],
   "connections": {
@@ -111,6 +573,72 @@
       "main": [
         [
           {
+            "node": "Pre-Flight Validate Config & Specs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pre-Flight Validate Config & Specs": {
+      "main": [
+        [
+          {
+            "node": "Convert Preflight Probe To JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Preflight Probe To JSON": {
+      "main": [
+        [
+          {
+            "node": "Preflight Write State File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preflight Write State File": {
+      "main": [
+        [
+          {
+            "node": "Preflight Read-Back State File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preflight Read-Back State File": {
+      "main": [
+        [
+          {
+            "node": "Preflight Parse State JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preflight Parse State JSON": {
+      "main": [
+        [
+          {
+            "node": "Verify Preflight Storage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Preflight Storage": {
+      "main": [
+        [
+          {
             "node": "Generate Keyframe Image (ModelPop)",
             "type": "main",
             "index": 0
@@ -122,7 +650,211 @@
       "main": [
         [
           {
+            "node": "Validate Keyframe & Build Video Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Keyframe & Build Video Payload": {
+      "main": [
+        [
+          {
             "node": "Submit Video Task (ModelPop)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Submit Video Task (ModelPop)": {
+      "main": [
+        [
+          {
+            "node": "Extract & Prepare Task State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract & Prepare Task State": {
+      "main": [
+        [
+          {
+            "node": "Has Task ID?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Task ID?": {
+      "main": [
+        [
+          {
+            "node": "Convert Initial State To JSON",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop On Missing Task ID (No Resubmit)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Initial State To JSON": {
+      "main": [
+        [
+          {
+            "node": "Persist Initial Task State (Before Poll)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Persist Initial Task State (Before Poll)": {
+      "main": [
+        [
+          {
+            "node": "Check Initial Persist & Init Poll",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Initial Persist & Init Poll": {
+      "main": [
+        [
+          {
+            "node": "Initial Persist OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Initial Persist OK?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Poll Context",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Persist Failure (Preserve Task ID)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Poll Context": {
+      "main": [
+        [
+          {
+            "node": "Wait Before Poll",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Before Poll": {
+      "main": [
+        [
+          {
+            "node": "Poll Video Status (GET)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll Video Status (GET)": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Poll Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Poll Response": {
+      "main": [
+        [
+          {
+            "node": "Still Pending?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still Pending?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Poll Context",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Should Update State File?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Update State File?": {
+      "main": [
+        [
+          {
+            "node": "Convert Final State To JSON",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Finalize Pipeline Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Final State To JSON": {
+      "main": [
+        [
+          {
+            "node": "Update Persisted Task State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Persisted Task State": {
+      "main": [
+        [
+          {
+            "node": "Finalize Pipeline Result",
             "type": "main",
             "index": 0
           }

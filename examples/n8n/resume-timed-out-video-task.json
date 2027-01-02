@@ -1,0 +1,536 @@
+{
+  "name": "ModelPop AI — Resume Timed-Out Video Task (n8n 2.x Safe Zero-POST Poll-Only Recovery)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "resume-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [160, 320]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "resume-state-file",
+              "name": "state_file",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "resume-task-id",
+              "name": "task_id",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "resume-force-refresh",
+              "name": "force_refresh",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "resume-poll-sec",
+              "name": "poll_interval_seconds",
+              "value": 15,
+              "type": "number"
+            },
+            {
+              "id": "resume-max-attempts",
+              "name": "max_attempts",
+              "value": 40,
+              "type": "number"
+            },
+            {
+              "id": "resume-max-err",
+              "name": "max_consecutive_errors",
+              "value": 5,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-recovery-input",
+      "name": "Set Recovery Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [380, 320]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-has-state-file",
+              "leftValue": "={{ String($json.state_file || '').trim().length > 0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-has-state-file",
+      "name": "Has State File?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [600, 320]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "={{ $json.state_file }}",
+        "options": {}
+      },
+      "id": "read-state-file",
+      "name": "Read Persisted Task State",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [820, 220]
+    },
+    {
+      "parameters": {
+        "operation": "fromJson",
+        "options": {}
+      },
+      "id": "parse-state-file",
+      "name": "Parse Persisted State JSON",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [1040, 220]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const inputCfg = $('Set Recovery Input').first().json || {};\nconst incoming = $input.item.json || {};\n// Extract From File wraps JSON under `.data` (an array `[{...}]` when written by Convert To File toJson, or an object `{...}`).\nlet loaded = incoming;\nif (incoming && Array.isArray(incoming.data) && incoming.data[0] && typeof incoming.data[0] === 'object') {\n  loaded = incoming.data[0];\n} else if (incoming && typeof incoming.data === 'object' && incoming.data !== null && !Array.isArray(incoming.data)) {\n  loaded = incoming.data;\n} else if (Array.isArray(incoming) && incoming[0] && typeof incoming[0] === 'object') {\n  loaded = incoming[0];\n}\n\nconst taskId = String(loaded.task_id || loaded.request_id || inputCfg.task_id || '').trim();\nif (!taskId) {\n  throw new Error('Recovery requires a non-empty state_file containing task_id or a direct task_id input. Never re-run generation POSTs to recover.');\n}\nif (taskId.includes('..') || !/^[A-Za-z0-9._:-]+$/.test(taskId)) {\n  throw new Error(`Invalid task_id format: ${taskId}`);\n}\n\n// Always derive poll_url strictly from validated task_id so a tampered state_file cannot inject path traversal.\nconst pollUrl = `https://modelpop.dev/v1/videos/${encodeURIComponent(taskId)}`;\n\nconst loadedVideoUrl = typeof loaded.video_url === 'string' && (/^https?:\\/\\//i.test(loaded.video_url.trim()) || loaded.video_url.trim().startsWith('/v1/media/'))\n  ? loaded.video_url.trim()\n  : null;\n\nconst rawStatus = String(loaded.confirmed_status || loaded.outcome || '').trim().toLowerCase();\nconst knownConfirmed = ['succeeded', 'completed_no_artifact', 'failed', 'pending', 'submitted'].includes(rawStatus)\n  ? rawStatus\n  : 'submitted';\nconst confirmedStatus = loadedVideoUrl && knownConfirmed === 'succeeded' ? 'succeeded' : knownConfirmed;\nconst forceRefresh = inputCfg.force_refresh === true || String(inputCfg.force_refresh || '').toLowerCase() === 'true';\nconst skipPollAlreadySucceeded = confirmedStatus === 'succeeded' && Boolean(loadedVideoUrl) && !forceRefresh;\n\nreturn {\n  json: {\n    task_id: taskId,\n    id_source: loaded.id_source || 'manual_recovery',\n    poll_url: pollUrl,\n    submit_url: loaded.submit_url || null,\n    video_endpoint_mode: loaded.video_endpoint_mode || 'unknown',\n    model: loaded.model || null,\n    submitted_at: loaded.submitted_at || null,\n    updated_at: loaded.updated_at || null,\n    state_file: String(inputCfg.state_file || loaded.state_file || '').trim() || null,\n    poll_interval_seconds: Math.max(1, Number(inputCfg.poll_interval_seconds || loaded.poll_interval_seconds || 15)),\n    max_attempts: Math.max(1, Number(inputCfg.max_attempts || loaded.max_attempts || 40)),\n    max_consecutive_errors: Math.max(1, Number(inputCfg.max_consecutive_errors || loaded.max_consecutive_errors || 5)),\n    attempt: 0,\n    consecutive_errors: 0,\n    resumed_from_previous_run: true,\n    force_refresh: forceRefresh,\n    skip_poll_already_succeeded: skipPollAlreadySucceeded,\n    confirmed_status: confirmedStatus,\n    outcome: skipPollAlreadySucceeded ? 'succeeded' : 'pending',\n    lookup_status: skipPollAlreadySucceeded ? 'skipped_already_succeeded' : 'pending_first_poll',\n    video_url: loadedVideoUrl,\n    last_poll_error: loaded.last_poll_error || null,\n    last_poll_response: loaded.last_poll_response || null,\n    error: null,\n  },\n};\n"
+      },
+      "id": "normalize-recovery",
+      "name": "Normalize Recovery Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1260, 320]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-already-succeeded",
+              "leftValue": "={{ $json.skip_poll_already_succeeded }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-already-succeeded",
+      "name": "Already Succeeded (Skip Poll)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1480, 320]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Already confirmed succeeded with playable video_url — return preserved state directly with 0 HTTP calls and 0 file writes.\nreturn {\n  json: {\n    ...$input.item.json,\n    next_step: 'Already confirmed succeeded in state_file. Set force_refresh=true in Set Recovery Input only if you intentionally want to re-query the server.',\n  },\n};\n"
+      },
+      "id": "return-preserved-success",
+      "name": "Return Preserved Succeeded State (0 Calls)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1720, 140]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "return { json: { ...$input.item.json } };\n"
+      },
+      "id": "prepare-resume-poll",
+      "name": "Prepare Poll Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1720, 360]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.poll_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "poll-resume-video",
+      "name": "Poll Video Status (GET)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_MODELPOP_HEADER_AUTH_CREDENTIAL_ID",
+          "name": "ModelPop API Key (Header Auth)"
+        }
+      },
+      "position": [1940, 360]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const ctx = $('Prepare Poll Context').last().json || {};\nconst resp = $input.item.json || {};\nconst statusCode = Number(resp.statusCode ?? resp.status ?? 0);\nconst rawBody = resp.body;\nconst hasNetworkError = Boolean(resp.error) || statusCode === 0;\n\nlet body = null;\nif (rawBody && typeof rawBody === 'object' && !Array.isArray(rawBody)) {\n  body = rawBody;\n} else if (typeof rawBody === 'string' && rawBody.trim()) {\n  try {\n    const parsed = JSON.parse(rawBody);\n    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) body = parsed;\n  } catch {\n    body = null;\n  }\n}\n\nconst nextAttempt = Number(ctx.attempt || 0) + 1;\nconst maxAttempts = Math.max(1, Number(ctx.max_attempts || 40));\nconst maxConsecErr = Math.max(1, Number(ctx.max_consecutive_errors || 5));\nconst nowIso = new Date().toISOString();\nconst priorConfirmed = ctx.confirmed_status || 'submitted';\nconst priorVideoUrl = typeof ctx.video_url === 'string' && ctx.video_url.trim() ? ctx.video_url.trim() : null;\nconst hadConfirmedSuccess = priorConfirmed === 'succeeded' && Boolean(priorVideoUrl);\n\nfunction pickUrl(...candidates) {\n  for (const c of candidates) {\n    if (typeof c === 'string') {\n      const trimmed = c.trim();\n      if (/^https?:\\/\\//i.test(trimmed) || trimmed.startsWith('/v1/media/')) return trimmed;\n    }\n  }\n  return '';\n}\n\nfunction extractVideoUrl(b) {\n  if (!b || typeof b !== 'object') return '';\n  const dataObj = b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? b.data : null;\n  const dataFirst = Array.isArray(b.data) && b.data[0] && typeof b.data[0] === 'object' ? b.data[0] : null;\n  return pickUrl(\n    b.video && typeof b.video === 'object' ? b.video.url : '',\n    b.video_url,\n    b.url,\n    b.output && typeof b.output === 'object' ? b.output.video_url : '',\n    b.output && typeof b.output === 'object' ? b.output.url : '',\n    b.artifacts && b.artifacts.video ? b.artifacts.video.url : '',\n    dataObj && dataObj.video ? dataObj.video.url : '',\n    dataObj ? dataObj.video_url : '',\n    dataObj ? dataObj.url : '',\n    dataFirst ? dataFirst.url : '',\n    dataFirst ? dataFirst.video_url : ''\n  );\n}\n\nfunction extractErrorMessage(b, r, code) {\n  if (r && typeof r.error === 'string' && r.error.trim()) return r.error.trim();\n  if (r && r.error && typeof r.error.message === 'string' && r.error.message.trim()) return r.error.message.trim();\n  if (b && b.error && typeof b.error.message === 'string' && b.error.message.trim()) return b.error.message.trim();\n  if (b && typeof b.error === 'string' && b.error.trim()) return b.error.trim();\n  if (b && typeof b.fail_reason === 'string' && b.fail_reason.trim()) return b.fail_reason.trim();\n  if (b && typeof b.message === 'string' && b.message.trim()) return b.message.trim();\n  return code ? `HTTP ${code}` : 'Transient poll network error';\n}\n\nconst rawResponseSnippet = body !== null\n  ? body\n  : (typeof rawBody === 'string' && rawBody.trim() ? rawBody.slice(0, 500) : null);\n\nconst base = {\n  ...ctx,\n  attempt: nextAttempt,\n  last_http_status: statusCode || null,\n  updated_at: nowIso,\n  confirmed_status: priorConfirmed,\n  video_url: priorVideoUrl,\n  should_write_state: true,\n};\n\n// 1. Non-retryable 4xx lookup errors (400/401/403/404/422) — NEVER mark remote task `failed` or wipe confirmed video_url!\nif (!hasNetworkError && statusCode >= 400 && statusCode < 500 && statusCode !== 429) {\n  const errMsg = `Poll lookup HTTP ${statusCode}: ${extractErrorMessage(body, resp, statusCode)}`;\n  return {\n    json: {\n      ...base,\n      consecutive_errors: 0,\n      outcome: 'poll_lookup_error',\n      lookup_status: 'http_4xx_error',\n      confirmed_status: priorConfirmed,\n      video_url: priorVideoUrl,\n      last_poll_error: errMsg,\n      last_poll_response: rawResponseSnippet,\n      error: errMsg,\n      should_write_state: !hadConfirmedSuccess,\n      next_step: 'Poll request failed (credential, permissions, or task_id lookup error). This does NOT mean the remote video failed or was refunded. Confirmed state and video_url were preserved; check your Header Auth credential and task_id; do NOT resubmit generation.',\n    },\n  };\n}\n\n// 2. Transient transport / 429 / 5xx / malformed non-202 JSON (HTTP 202 empty body stays pending)\nif (hasNetworkError || statusCode === 429 || statusCode >= 500 || (statusCode !== 202 && !body)) {\n  const consec = Number(ctx.consecutive_errors || 0) + 1;\n  const errMsg = extractErrorMessage(body, resp, statusCode);\n  if (consec >= maxConsecErr) {\n    return {\n      json: {\n        ...base,\n        consecutive_errors: consec,\n        outcome: 'poll_error_aborted',\n        lookup_status: 'transient_error_aborted',\n        confirmed_status: priorConfirmed,\n        video_url: priorVideoUrl,\n        last_poll_error: errMsg,\n        last_poll_response: rawResponseSnippet,\n        error: `Aborted after ${consec} consecutive poll errors (${errMsg}). Confirmed state preserved; zero POSTs sent.`,\n        should_write_state: !hadConfirmedSuccess,\n      },\n    };\n  }\n  if (nextAttempt >= maxAttempts) {\n    return {\n      json: {\n        ...base,\n        consecutive_errors: consec,\n        outcome: 'timed_out',\n        lookup_status: 'timed_out',\n        confirmed_status: priorConfirmed,\n        video_url: priorVideoUrl,\n        last_poll_error: errMsg,\n        last_poll_response: rawResponseSnippet,\n        error: `Reached max_attempts (${maxAttempts}) during transient poll errors (${errMsg}). Confirmed state preserved; zero POSTs sent.`,\n        should_write_state: !hadConfirmedSuccess,\n      },\n    };\n  }\n  return {\n    json: {\n      ...base,\n      consecutive_errors: consec,\n      outcome: 'pending',\n      lookup_status: 'transient_retry',\n      last_poll_error: errMsg,\n      last_poll_response: rawResponseSnippet,\n      error: errMsg,\n    },\n  };\n}\n\nconst remoteStatus = String((body && (body.status || body.state || (body.data && body.data.status))) || '').trim().toLowerCase();\n\n// 3. Explicit pending / HTTP 202\nif (statusCode === 202 || ['pending', 'queued', 'in_progress', 'processing', 'running', 'submitted', 'not_start'].includes(remoteStatus)) {\n  const nextConfirmed = hadConfirmedSuccess ? 'succeeded' : 'pending';\n  if (nextAttempt >= maxAttempts) {\n    return {\n      json: {\n        ...base,\n        consecutive_errors: 0,\n        remote_status: remoteStatus || 'pending',\n        confirmed_status: nextConfirmed,\n        outcome: 'timed_out',\n        lookup_status: 'timed_out',\n        video_url: priorVideoUrl,\n        last_poll_error: null,\n        last_poll_response: rawResponseSnippet,\n        error: null,\n        should_write_state: !hadConfirmedSuccess,\n      },\n    };\n  }\n  return {\n    json: {\n      ...base,\n      consecutive_errors: 0,\n      remote_status: remoteStatus || 'pending',\n      confirmed_status: nextConfirmed,\n      outcome: 'pending',\n      lookup_status: 'ok',\n      video_url: priorVideoUrl,\n      last_poll_error: null,\n      last_poll_response: rawResponseSnippet,\n      error: null,\n    },\n  };\n}\n\n// 4. Explicit remote failure\nif (['failed', 'fail', 'failure', 'error', 'expired', 'cancelled', 'canceled'].includes(remoteStatus)) {\n  const errMsg = extractErrorMessage(body, resp, statusCode);\n  return {\n    json: {\n      ...base,\n      consecutive_errors: 0,\n      remote_status: remoteStatus,\n      confirmed_status: 'failed',\n      outcome: 'failed',\n      lookup_status: 'ok',\n      video_url: null,\n      ...(priorVideoUrl ? { previous_confirmed_video_url: priorVideoUrl } : {}),\n      last_poll_error: null,\n      last_poll_response: rawResponseSnippet,\n      error: errMsg,\n      should_write_state: true,\n      next_step: 'Remote task reported explicit failure. Verify credit release / final settlement in your ModelPop Usage Logs.',\n    },\n  };\n}\n\n// 5. Explicit remote completion\nif (['done', 'completed', 'succeeded', 'success'].includes(remoteStatus)) {\n  const videoUrl = extractVideoUrl(body);\n  if (!videoUrl) {\n    return {\n      json: {\n        ...base,\n        consecutive_errors: 0,\n        remote_status: remoteStatus,\n        confirmed_status: hadConfirmedSuccess ? 'succeeded' : 'completed_no_artifact',\n        outcome: 'completed_no_artifact',\n        lookup_status: 'ok',\n        video_url: priorVideoUrl,\n        last_poll_error: null,\n        last_poll_response: rawResponseSnippet,\n        error: 'Task reported completion status without a playable video URL. Not reporting delivery success.',\n        should_write_state: !hadConfirmedSuccess,\n      },\n    };\n  }\n  return {\n    json: {\n      ...base,\n      stage: 'completed',\n      consecutive_errors: 0,\n      remote_status: remoteStatus,\n      confirmed_status: 'succeeded',\n      outcome: 'succeeded',\n      lookup_status: 'ok',\n      video_url: videoUrl,\n      last_poll_error: null,\n      last_poll_response: rawResponseSnippet,\n      error: null,\n      should_write_state: true,\n    },\n  };\n}\n\n// 6. Unrecognized status on HTTP 200\nconst consec = Number(ctx.consecutive_errors || 0) + 1;\nif (consec >= maxConsecErr || nextAttempt >= maxAttempts) {\n  return {\n    json: {\n      ...base,\n      consecutive_errors: consec,\n      remote_status: remoteStatus || 'unknown',\n      confirmed_status: priorConfirmed,\n      outcome: 'poll_error_aborted',\n      lookup_status: 'unrecognized_status_aborted',\n      video_url: priorVideoUrl,\n      last_poll_error: `Unrecognized status '${remoteStatus || 'empty'}' on HTTP ${statusCode}`,\n      last_poll_response: rawResponseSnippet,\n      error: `Unrecognized status '${remoteStatus || 'empty'}' on HTTP ${statusCode}.`,\n      should_write_state: !hadConfirmedSuccess,\n    },\n  };\n}\nreturn {\n  json: {\n    ...base,\n    consecutive_errors: consec,\n    remote_status: remoteStatus || 'unknown',\n    confirmed_status: priorConfirmed,\n    outcome: 'pending',\n    lookup_status: 'unrecognized_status_retry',\n    video_url: priorVideoUrl,\n    last_poll_error: `Unrecognized status '${remoteStatus || 'empty'}'`,\n    last_poll_response: rawResponseSnippet,\n    error: `Unrecognized status '${remoteStatus || 'empty'}'`,\n  },\n};\n"
+      },
+      "id": "evaluate-resume-poll",
+      "name": "Evaluate Poll Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2160, 360]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-resume-pending",
+              "leftValue": "={{ $json.outcome }}",
+              "rightValue": "pending",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-resume-pending",
+      "name": "Still Pending?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [2380, 360]
+    },
+    {
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ $json.poll_interval_seconds }}",
+        "unit": "seconds"
+      },
+      "id": "wait-resume-poll",
+      "name": "Wait Before Retry Poll",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [2600, 220]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-should-save",
+              "leftValue": "={{ Boolean($json.should_write_state) && String($json.state_file || '').trim().length > 0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-has-save-target",
+      "name": "Should Update State File?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [2600, 460]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "options": {
+          "fileName": "task-state.json"
+        }
+      },
+      "id": "convert-resume-final",
+      "name": "Convert Final State To JSON",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [2820, 400]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Evaluate Poll Response').last().json.state_file }}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "persist-resume-final",
+      "name": "Update Persisted Task State",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "onError": "continueRegularOutput",
+      "position": [3040, 400]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const finalState = $('Evaluate Poll Response').last().json;\nconst incoming = $input.item.json || {};\nconst rawErr = incoming.error;\nconst writeWarn = typeof rawErr === 'string'\n  ? rawErr.trim()\n  : (rawErr && typeof rawErr.message === 'string' ? rawErr.message.trim() : '');\nconst writeFailed = !incoming.fileName && Boolean(writeWarn);\nreturn {\n  json: {\n    ...finalState,\n    ...(writeFailed && finalState.should_write_state ? { final_state_write_warning: writeWarn } : {}),\n  },\n};\n"
+      },
+      "id": "finalize-resume-output",
+      "name": "Finalize Recovery Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [3260, 460]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Recovery Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Recovery Input": {
+      "main": [
+        [
+          {
+            "node": "Has State File?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has State File?": {
+      "main": [
+        [
+          {
+            "node": "Read Persisted Task State",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normalize Recovery Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Persisted Task State": {
+      "main": [
+        [
+          {
+            "node": "Parse Persisted State JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Persisted State JSON": {
+      "main": [
+        [
+          {
+            "node": "Normalize Recovery Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Recovery Context": {
+      "main": [
+        [
+          {
+            "node": "Already Succeeded (Skip Poll)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already Succeeded (Skip Poll)?": {
+      "main": [
+        [
+          {
+            "node": "Return Preserved Succeeded State (0 Calls)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Poll Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Poll Context": {
+      "main": [
+        [
+          {
+            "node": "Poll Video Status (GET)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll Video Status (GET)": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Poll Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Poll Response": {
+      "main": [
+        [
+          {
+            "node": "Still Pending?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still Pending?": {
+      "main": [
+        [
+          {
+            "node": "Wait Before Retry Poll",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Should Update State File?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Before Retry Poll": {
+      "main": [
+        [
+          {
+            "node": "Prepare Poll Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Update State File?": {
+      "main": [
+        [
+          {
+            "node": "Convert Final State To JSON",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Finalize Recovery Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Final State To JSON": {
+      "main": [
+        [
+          {
+            "node": "Update Persisted Task State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Persisted Task State": {
+      "main": [
+        [
+          {
+            "node": "Finalize Recovery Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
